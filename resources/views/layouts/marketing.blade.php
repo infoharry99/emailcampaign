@@ -43,6 +43,36 @@
             font-size: 0.88rem;
         }
 
+        /* ── Pagination & SVG Safety Fixes ── */
+        nav[role="navigation"] svg,
+        .pagination svg {
+            width: 1rem !important;
+            height: 1rem !important;
+            max-width: 1.25rem !important;
+            max-height: 1.25rem !important;
+            display: inline-block !important;
+            vertical-align: middle !important;
+        }
+
+        .pagination {
+            margin-bottom: 0 !important;
+            gap: 2px;
+        }
+
+        .page-item .page-link {
+            border-radius: 6px !important;
+            color: #475569;
+            border-color: #e2e8f0;
+            font-size: 0.85rem;
+            padding: 0.35rem 0.75rem;
+        }
+
+        .page-item.active .page-link {
+            background-color: #0284c7 !important;
+            border-color: #0284c7 !important;
+            color: #ffffff !important;
+        }
+
         /* ── Sidebar (Clean White Style) ── */
         .sidebar {
             width: 250px;

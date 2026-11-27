@@ -113,8 +113,13 @@
     </div>
 
     @if($contacts->hasPages())
-        <div class="p-3 border-top" style="background-color: #ffffff;">
-            {{ $contacts->links() }}
+        <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2" style="background-color: #ffffff;">
+            <div class="small text-muted">
+                Showing {{ $contacts->firstItem() }} to {{ $contacts->lastItem() }} of {{ number_format($contacts->total()) }} contacts
+            </div>
+            <div>
+                {{ $contacts->links() }}
+            </div>
         </div>
     @endif
 </div>
