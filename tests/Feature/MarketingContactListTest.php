@@ -160,4 +160,33 @@ class MarketingContactListTest extends TestCase
             'contact_id' => $c3->id,
         ]);
     }
+
+    public function test_csv_import_with_directory_aliases_and_banner_rows()
+    {
+        $csvContent = ",,,,,,,\n"
+            . ",IPLUK Solutions Directory,,,,,\n"
+            . ",,,,,,,\n"
+            . ",Business Name,Category,Detail,Email,Contact,Owner Name,Website\n"
+            . ",PRO-TAXMAN LTD,Financial Services,\"Leading UK accounting firm\",info@pro-taxman.co.uk,+447564647474,Vikkas Joshi,https://pro-taxman.co.uk/\n";
+
+        $file = UploadedFile::fake()->createWithContent('ipluk_sample.csv', $csvContent);
+
+        $response = $this->actingAs($this->user)->post('/admin/marketing/contacts/import', [
+            'csv_file' => $file,
+            'consent_confirmation' => '1',
+            'consent_source' => 'IPLUK Directory Nov 2026',
+            'new_list_name' => 'IPLUK Test Leads',
+        ]);
+
+        $response->assertRedirect('/admin/marketing/contacts');
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('marketing_contacts', [
+            'email' => 'info@pro-taxman.co.uk',
+            'name' => 'Vikkas Joshi',
+            'company' => 'PRO-TAXMAN LTD',
+            'business_type' => 'Financial Services',
+            'business_description' => 'Leading UK accounting firm',
+        ]);
+    }
 }

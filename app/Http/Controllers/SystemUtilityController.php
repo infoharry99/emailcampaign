@@ -26,6 +26,7 @@ class SystemUtilityController extends Controller
         'queue:work' => ['--stop-when-empty' => true],
         'fix:ses' => [],
         'seed:leads' => [],
+        'seed:ipluk' => [],
         'db:seed' => ['--force' => true],
     ];
 
@@ -138,6 +139,15 @@ class SystemUtilityController extends Controller
             $seeder->run();
             $count = \App\Models\MarketingContact::count();
             return response($this->renderTerminalHtml('seed:leads', "Imported 20 Leads successfully!\nTotal contacts currently in database: {$count}\nAll 20 leads marked with subscription_status='subscribed' and consent_status='granted'.", true));
+        }
+
+        if ($commandKey === 'seed:ipluk') {
+            $seeder = new \Database\Seeders\IplukDirectorySeeder();
+            $seeder->run();
+            $list = \App\Models\MarketingContactList::where('name', 'IPLUK UK Business Directory')->first();
+            $listCount = $list ? $list->contacts()->count() : 0;
+            $count = \App\Models\MarketingContact::count();
+            return response($this->renderTerminalHtml('seed:ipluk', "Imported {$listCount} IPLUK UK Business Leads successfully into Contact List 'IPLUK UK Business Directory'!\nTotal contacts currently in database: {$count}\nAll leads marked with subscription_status='subscribed' and consent_status='granted'.", true));
         }
 
         if ($commandKey === 'route:list') {

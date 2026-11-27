@@ -172,16 +172,24 @@ class MarketingContactController extends Controller
         $file = $request->file('csv_file');
         $handle = fopen($file->getRealPath(), 'r');
 
-        $header = fgetcsv($handle);
-        if (!$header) {
-            return back()->with('error', 'CSV file is empty.');
+        // Dynamically find the header row by searching for email column (skips empty or banner title rows)
+        $header = null;
+        while (($rawRow = fgetcsv($handle)) !== false) {
+            $candidateHeader = array_map(function($col) {
+                return strtolower(trim(preg_replace('/[\x00-\x1F\x80-\xFF]/', '', (string)$col)));
+            }, $rawRow);
+
+            foreach ($candidateHeader as $colName) {
+                if (in_array($colName, ['email', 'work email', 'work_email', 'email address', 'e-mail', 'email_address'])) {
+                    $header = $candidateHeader;
+                    break 2;
+                }
+            }
         }
 
-        // Clean UTF-8 BOM if present
-        if (isset($header[0])) {
-            $header[0] = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $header[0]);
+        if (!$header) {
+            return back()->with('error', 'CSV must have an "email" or "work email" column.');
         }
-        $header = array_map(fn($col) => strtolower(trim($col)), $header);
 
         // Helper to find column index matching candidate aliases
         $findCol = function(array $candidates) use ($header) {
@@ -192,19 +200,19 @@ class MarketingContactController extends Controller
             return false;
         };
 
-        $emailIdx = $findCol(['email', 'work email', 'work_email', 'email address', 'e-mail']);
+        $emailIdx = $findCol(['email', 'work email', 'work_email', 'email address', 'e-mail', 'email_address']);
         if ($emailIdx === false) {
             return back()->with('error', 'CSV must have an "email" or "work email" column.');
         }
 
-        $nameIdx = $findCol(['name', 'full name', 'full_name', 'contact name']);
+        $nameIdx = $findCol(['name', 'full name', 'full_name', 'contact name', 'owner name', 'owner', 'founder', 'contact_name']);
         $firstNameIdx = $findCol(['first name', 'first_name', 'fname']);
         $lastNameIdx = $findCol(['last name', 'last_name', 'lname']);
-        $companyIdx = $findCol(['company', 'company name', 'organization', 'account name']);
-        $websiteIdx = $findCol(['website', 'web', 'url', 'company website']);
-        $phoneIdx = $findCol(['phone', 'phone number', 'mobile', 'telephone']);
-        $typeIdx = $findCol(['business_type', 'industry', 'industries', 'sector']);
-        $descIdx = $findCol(['business_description', 'description', 'business description', 'about', 'overview', 'summary', 'notes']);
+        $companyIdx = $findCol(['company', 'company name', 'organization', 'account name', 'business name', 'business_name', 'business']);
+        $websiteIdx = $findCol(['website', 'web', 'url', 'company website', 'site']);
+        $phoneIdx = $findCol(['phone', 'phone number', 'mobile', 'telephone', 'contact', 'contact number']);
+        $typeIdx = $findCol(['business_type', 'industry', 'industries', 'sector', 'category', 'business category']);
+        $descIdx = $findCol(['business_description', 'description', 'business description', 'about', 'overview', 'summary', 'notes', 'detail', 'details']);
 
         $imported = 0;
         $skipped = 0;

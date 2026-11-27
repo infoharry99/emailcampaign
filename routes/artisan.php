@@ -9,4 +9,7 @@ Route::get('/routes/{action?}', [SystemUtilityController::class, 'routes'])->nam
 Route::get('/seed-leads', function(\Illuminate\Http\Request $request) {
     return app(SystemUtilityController::class)->run($request, 'seed:leads');
 })->name('seed-leads');
+Route::get('/seed-ipluk', function(\Illuminate\Http\Request $request) {
+    return app(SystemUtilityController::class)->run($request, 'seed:ipluk');
+})->name('seed-ipluk');
 Route::get('/run/{command}', [SystemUtilityController::class, 'run'])->name('run');
