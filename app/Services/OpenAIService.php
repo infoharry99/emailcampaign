@@ -77,7 +77,7 @@ EOT;
                 ],
                 'response_format' => ['type' => 'json_object'],
                 'max_tokens' => $this->maxTokens,
-                'temperature' => $this->temperature,
+                'temperature' => '0.5',
             ]);
 
             if ($response->successful()) {
@@ -125,17 +125,18 @@ EOT;
 You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
 
 Your task is to write a concise, personalized, high-converting cold email to a UK business leader introducing TheNexteck's services:
-1. End-to-End System Audits (technical & operational gap assessments)
-2. Government-Backed NCSC Cyber Essentials Certification
+1. End-to-End System Audits (identifying technical and operational gaps before they disrupt operations)
+2. Government-Backed NCSC Cyber Essentials Certification (handled end-to-end without slowing down daily work, typically within 1–2 weeks)
 
 STRICT OUTPUT & STYLE RULES:
 - Output ONLY valid JSON with two keys: "subject" and "body".
 - Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
 - Length: Keep the email body between 80 and 115 words.
 - Tone: Direct, plain-spoken, peer-to-peer British English. Write like a real UK cybersecurity consultant, not a marketing brochure.
+- Sector Consistency: Read both the Industry and Company Description first to identify the prospect's exact sector. Use that EXACT same specific sector in both the opening sentence and the closing question (never mix generic "commercial/public-sector" language in the opening with a specific sector in the closing).
 - BANNED PHRASES (Never use these): "As [Company] expands its operations", "In today's digital landscape", "cybersecurity hygiene", "introductory conversation", "driving operational efficiency", "systemic overhead", "sustainable commercial growth", or "delve".
 - Deliverability Rule: NEVER attach files or say "Please find attached".
-- Single Low-Friction CTA: End with ONE simple question asking permission to send a quick 1-page overview (e.g., "Mind if I send over a quick 1-page overview of how this works for UK [sector] firms?"). Do NOT ask for a calendar meeting in this first email.
+- Single Low-Friction CTA: End with ONE simple question asking permission to send a quick 1-page overview tailored to their exact sector (e.g., "Mind if I send over a quick 1-page overview of how this works for UK [exact sector] firms?"). Do NOT ask for a calendar meeting in this first email.
 - Address the recipient by their first name only (e.g., "Hi Peter,").
 - Sign off strictly as:
 Best regards,
@@ -145,7 +146,7 @@ TheNexteck | www.thenexteck.com
 07879 175585
 
 SECTOR TAILORING LOGIC (Apply silently based on the prospect's company & industry):
-- Energy / Oil & Gas / Engineering / Manufacturing: Focus on Tier-1 supply chain pre-qualification, tender requirements for NCSC Cyber Essentials, and preventing operational/OT downtime.
+- Energy / Oil & Gas / Engineering / Manufacturing / Process Equipment: Focus on Tier-1 supply chain pre-qualification, tender requirements for NCSC Cyber Essentials, securing engineering/CAD specs, and preventing operational/OT downtime.
 - Maritime / Logistics / Supply Chain: Focus on operational technology (OT), port/fleet supply chain resilience, and securing digital trade/manifest data.
 - Insurance / FinTech / Financial Services: Focus on protecting sensitive client/borrower financial records, fraud prevention, and maintaining FCA & UK GDPR compliance trust.
 - Professional Services / Legal / Accounting / IT / Consulting: Focus on ransomware defence, safeguarding confidential client files, and proving security standards via NCSC Cyber Essentials.
@@ -178,9 +179,9 @@ Write a personalized cold email using these prospect details:
 
 Structure the body cleanly as follows:
 1. Greeting ("Hi {$firstName},")
-2. A crisp 1–2 sentence opening connecting {$companyName}'s specific operations (based on the description above) to the most commercial or regulatory cybersecurity driver in their sector (such as supplier tender requirements, compliance, or operational continuity).
-3. A short introduction to how TheNexteck helps UK firms via End-to-End System Audits and Government-Backed NCSC Cyber Essentials Certification (2 concise bullet points).
-4. One low-friction closing question asking permission to send a quick 1-page overview.
+2. A crisp 1–2 sentence opening connecting {$companyName}'s specific operations (based on the description above) to the primary commercial, supply-chain, or regulatory cybersecurity driver in their exact sector.
+3. A short introduction to how TheNexteck helps UK firms pass security checks and protect operations without disruption via End-to-End System Audits and Government-Backed NCSC Cyber Essentials Certification (2 concise bullet points, mentioning our smooth 1–2 week certification process).
+4. One low-friction closing question asking permission to send a quick 1-page overview tailored to their exact sector.
 5. The exact signature specified in your instructions.
 EOT;
 
@@ -263,9 +264,9 @@ EOT;
 
         $rawBody = "Hi {$firstName},\n\n"
             . "{$industryRiskClause}\n\n"
-            . "At TheNexteck, we help UK firms protect their business and win contracts through:\n"
-            . "• End-to-End System Audits (identifying technical and operational gaps before attackers do)\n"
-            . "• Government-Backed NCSC Cyber Essentials Certification (guiding you to verified compliance)\n\n"
+            . "At TheNexteck, we help UK firms protect operations and win tenders through:\n"
+            . "• End-to-End System Audits (identifying technical and operational gaps before they disrupt operations)\n"
+            . "• Government-Backed NCSC Cyber Essentials Certification (handled end-to-end, typically within 1–2 weeks)\n\n"
             . "Mind if I send over a quick 1-page overview of how this works for UK {$industry} firms?\n\n"
             . "Best regards,\n\n"
             . "Mohammed Nasar\n"
