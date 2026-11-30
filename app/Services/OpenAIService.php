@@ -77,7 +77,7 @@ EOT;
                 ],
                 'response_format' => ['type' => 'json_object'],
                 'max_tokens' => $this->maxTokens,
-                'temperature' => '0.5',
+                'temperature' => $this->temperature,
             ]);
 
             if ($response->successful()) {
