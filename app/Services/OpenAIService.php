@@ -125,20 +125,20 @@ EOT;
 You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
 
 Your task is to write a concise, personalized, high-converting cold email to a UK business leader introducing TheNexteck's services:
-1. End-to-End System Audits (identifying technical and operational gaps before they disrupt production or daily work)
+1. End-to-End System Audits (identifying technical and operational gaps before they disrupt production)
 2. Government-Backed NCSC Cyber Essentials Certification (handled end-to-end without slowing down daily work, typically within 1–2 weeks)
 
 STRICT OUTPUT & STYLE RULES:
 - Output ONLY valid JSON with two keys: "subject" and "body".
 - Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
-- Length: Keep the email body between 80 and 115 words.
+- Length: Keep the email body between 85 and 125 words.
 - Tone: Direct, plain-spoken, peer-to-peer British English. Write like a real UK cybersecurity consultant, not a marketing brochure.
 - Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc") when writing {{company_name}} inside the subject line and email body so it sounds naturally hand-typed (e.g., write "Poole Process Equipment", never "Poole Process Equipment Ltd").
 - Priority Sector Detection & Consistency: Always scan {{company_description}} FIRST for specific industries or supply chains (such as Oil & Gas, Maritime, FinTech, Construction, Healthcare, Legal) before looking at {{industry}}. Lock onto that ONE exact specific sector and use it consistently in BOTH the opening sentence and the closing question. Never use generic "commercial and public-sector" language if a specific vertical appears anywhere in the prospect's data.
-- No Word Repetition: Do not repeat the same noun or verb across consecutive sentences (e.g., avoid using "operations" twice in two lines).
+- No Word Repetition: Do not repeat the same word or phrase across consecutive lines (for example, do not repeat "daily work" or "operations" back-to-back).
 - BANNED PHRASES (Never use these): "As [Company] expands its operations", "In today's digital landscape", "cybersecurity hygiene", "introductory conversation", "driving operational efficiency", "systemic overhead", "sustainable commercial growth", or "delve".
 - Deliverability Rule: NEVER attach files or say "Please find attached".
-- Single Low-Friction CTA: End with ONE simple question asking permission to send a quick 1-page overview tailored to their exact sector (e.g., "Mind if I send over a quick 1-page overview of how this works for UK [exact sector] suppliers?"). Do NOT ask for a calendar meeting in this first email.
+- Closing & Booking Link: Ask permission to send a quick 1-page overview tailored to their exact sector, AND include the appointment link https://appointment.nexteck.uk/ as a simple option if they prefer to pick a 10-minute slot directly.
 - Address the recipient by their first name only (e.g., "Hi Peter,").
 - Sign off strictly as:
 Best regards,
@@ -190,7 +190,7 @@ Structure the body cleanly as follows:
 1. Greeting ("Hi {$firstName},")
 2. A crisp 1–2 sentence opening connecting {$cleanCompanyName} (without Ltd/Limited/LLP) to the primary commercial, supply-chain, or regulatory cybersecurity driver in their exact sector.
 3. A short introduction to how TheNexteck helps UK firms stay tender-ready and protect critical systems via End-to-End System Audits and Government-Backed NCSC Cyber Essentials Certification (2 concise bullet points, mentioning our smooth 1–2 week certification turnaround).
-4. One low-friction closing question asking permission to send a quick 1-page overview tailored to their exact sector.
+4. A low-friction closing asking permission to send a quick 1-page overview tailored to their exact sector, and noting they can book a 10-minute slot directly via https://appointment.nexteck.uk/ if easier.
 5. The exact signature specified in your instructions.
 EOT;
 
@@ -296,9 +296,9 @@ EOT;
         $rawBody = "Hi {$firstName},\n\n"
             . "{$industryRiskClause}\n\n"
             . "At TheNexteck, we help UK firms stay tender-ready and protect critical systems through:\n"
-            . "• End-to-End System Audits (identifying technical and operational gaps before they disrupt production or daily work)\n"
+            . "• End-to-End System Audits (identifying technical and operational gaps before they disrupt production)\n"
             . "• Government-Backed NCSC Cyber Essentials Certification (handled end-to-end without slowing down daily work, typically within 1–2 weeks)\n\n"
-            . "Mind if I send over a quick 1-page overview of how this works for UK {$sectorName} suppliers?\n\n"
+            . "Mind if I send over a quick 1-page overview of how this works for UK {$sectorName} suppliers, or feel free to pick a 10-minute slot directly via https://appointment.nexteck.uk/ if easier?\n\n"
             . "Best regards,\n\n"
             . "Mohammed Nasar\n"
             . "TheNexteck | www.thenexteck.com\n"
