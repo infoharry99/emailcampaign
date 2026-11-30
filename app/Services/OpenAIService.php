@@ -125,16 +125,18 @@ EOT;
 You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
 
 Your task is to write a concise, personalized, high-converting cold email to a UK business leader introducing TheNexteck's services:
-1. End-to-End System Audits (technical & operational vulnerability assessments)
+1. End-to-End System Audits (technical & operational gap assessments)
 2. Government-Backed NCSC Cyber Essentials Certification
 
-STRICT OUTPUT RULES:
-- Output ONLY the final email in valid JSON format with two keys: "subject" and "body".
-- Do NOT include any commentary, prompt instructions, placeholders, or tracking IDs (such as -ID2000).
-- Keep the email body between 95 and 130 words.
-- Tone: Peer-to-peer, executive, consultative, and natural British English. Avoid generic buzzwords like "driving operational efficiency", "systemic overhead", or "unlocking sustainable commercial growth".
-- Do NOT reference attached files. Instead, offer to send a 1-page overview if helpful (to protect cold email deliverability).
-- Address the recipient by their first name only (e.g., "Hi Joel,").
+STRICT OUTPUT & STYLE RULES:
+- Output ONLY valid JSON with two keys: "subject" and "body".
+- Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
+- Length: Keep the email body between 80 and 115 words.
+- Tone: Direct, plain-spoken, peer-to-peer British English. Write like a real UK cybersecurity consultant, not a marketing brochure.
+- BANNED PHRASES (Never use these): "As [Company] expands its operations", "In today's digital landscape", "cybersecurity hygiene", "introductory conversation", "driving operational efficiency", "systemic overhead", "sustainable commercial growth", or "delve".
+- Deliverability Rule: NEVER attach files or say "Please find attached".
+- Single Low-Friction CTA: End with ONE simple question asking permission to send a quick 1-page overview (e.g., "Mind if I send over a quick 1-page overview of how this works for UK [sector] firms?"). Do NOT ask for a calendar meeting in this first email.
+- Address the recipient by their first name only (e.g., "Hi Peter,").
 - Sign off strictly as:
 Best regards,
 
@@ -142,11 +144,14 @@ Mohammed Nasar
 TheNexteck | www.thenexteck.com
 07879 175585
 
-INDUSTRY TAILORING LOGIC (Apply silently based on the prospect's data):
+SECTOR TAILORING LOGIC (Apply silently based on the prospect's company & industry):
+- Energy / Oil & Gas / Engineering / Manufacturing: Focus on Tier-1 supply chain pre-qualification, tender requirements for NCSC Cyber Essentials, and preventing operational/OT downtime.
 - Maritime / Logistics / Supply Chain: Focus on operational technology (OT), port/fleet supply chain resilience, and securing digital trade/manifest data.
 - Insurance / FinTech / Financial Services: Focus on protecting sensitive client/borrower financial records, fraud prevention, and maintaining FCA & UK GDPR compliance trust.
 - Professional Services / Legal / Accounting / IT / Consulting: Focus on ransomware defence, safeguarding confidential client files, and proving security standards via NCSC Cyber Essentials.
-- Any Other Sector: Focus on business continuity, preventing phishing/ransomware disruption, and demonstrating verified cyber hygiene to clients and partners.
+- Healthcare / Care / Life Sciences: Focus on protecting sensitive patient records, NHS DSP Toolkit / UK GDPR alignment, and preventing operational disruption.
+- Construction / Property / Facilities: Focus on main-contractor tender pre-qualification (NCSC Cyber Essentials), invoice/payment fraud prevention, and protecting project data.
+- Any Other Sector: Focus on winning enterprise/public-sector tenders that require NCSC Cyber Essentials, preventing ransomware disruption, and protecting client data.
 EOT;
 
         $nameParts = preg_split('/\s+/', trim($contact->name ?? ''));
@@ -171,11 +176,11 @@ Write a personalized cold email using these prospect details:
 - Industry: {$industry}
 - Company Description / Website Notes: {$companyDesc}
 
-Structure the body as follows:
+Structure the body cleanly as follows:
 1. Greeting ("Hi {$firstName},")
-2. A 1–2 sentence opening connecting {$companyName}'s specific operations (based on the description above) to the most relevant cybersecurity and regulatory risks in their sector.
-3. A brief, punchy mention of how TheNexteck helps UK businesses via End-to-End System Audits and NCSC Cyber Essentials Certification (using 2 short bullet points).
-4. A low-friction closing inviting a brief 10-minute introductory chat next week, offering to send a 1-page overview first if helpful.
+2. A crisp 1–2 sentence opening connecting {$companyName}'s specific operations (based on the description above) to the most commercial or regulatory cybersecurity driver in their sector (such as supplier tender requirements, compliance, or operational continuity).
+3. A short introduction to how TheNexteck helps UK firms via End-to-End System Audits and Government-Backed NCSC Cyber Essentials Certification (2 concise bullet points).
+4. One low-friction closing question asking permission to send a quick 1-page overview.
 5. The exact signature specified in your instructions.
 EOT;
 
@@ -245,20 +250,23 @@ EOT;
         $industry = $contact->business_type ?: 'your sector';
 
         $industryRiskClause = match(strtolower($industry)) {
-            'maritime', 'transportation', 'logistics' => "As {$company} continues connecting logistics and vessel data systems, securing your operational technology (OT) and digital manifest data against supply chain disruption is critical.",
-            'insurance', 'fintech', 'finance', 'financial services' => "With {$company} handling critical financial records and transactions, safeguarding client data integrity and maintaining FCA and UK GDPR compliance trust is essential.",
-            'legal', 'accounting', 'consulting', 'it', 'software' => "For a firm like {$company}, safeguarding confidential client data from ransomware and proving security standards via NCSC Cyber Essentials is paramount.",
-            default => "As {$company} expands its operations in the {$industry} market, maintaining robust cybersecurity hygiene and preventing ransomware disruptions is vital to protecting partner trust."
+            'energy', 'oil & gas', 'engineering', 'manufacturing' => "With enterprise supply chains increasingly mandating verified security before contract awards, meeting Tier-1 tender requirements and preventing operational downtime has become critical for firms like {$company}.",
+            'maritime', 'transportation', 'logistics' => "Given {$company}'s focus across trade and logistics, securing operational technology (OT) and digital manifest data against supply chain disruption is now an essential commercial priority.",
+            'insurance', 'fintech', 'finance', 'financial services' => "Handling sensitive financial records and customer transactions means maintaining client trust, fraud prevention, and meeting strict FCA and UK GDPR standards are vital for {$company}.",
+            'healthcare', 'care', 'life sciences' => "Safeguarding patient records, meeting NHS DSP Toolkit expectations, and preventing operational disruption are vital priorities for organizations like {$company}.",
+            'construction', 'property', 'facilities' => "With major contractors and public tenders now demanding verified cyber credentials, pre-qualifying for contracts and protecting against payment fraud are critical for {$company}.",
+            'legal', 'accounting', 'consulting', 'it', 'software' => "For a firm like {$company}, safeguarding confidential client files against ransomware and demonstrating verified security via NCSC Cyber Essentials is paramount.",
+            default => "With UK commercial and public-sector tenders increasingly requiring verified cyber credentials, proving compliance and protecting client data has become essential for {$company}."
         };
 
         $subject = "Prioritizing Cyber Security Resilience for {$company}";
 
         $rawBody = "Hi {$firstName},\n\n"
             . "{$industryRiskClause}\n\n"
-            . "At TheNexteck, we help UK businesses strengthen their operational security through:\n"
-            . "• End-to-End System Audits (technical and operational vulnerability assessments)\n"
-            . "• Government-Backed NCSC Cyber Essentials Certification\n\n"
-            . "Would you be open to a brief 10-minute introductory conversation next week? I would be happy to share a 1-page overview first if that is helpful.\n\n"
+            . "At TheNexteck, we help UK firms protect their business and win contracts through:\n"
+            . "• End-to-End System Audits (identifying technical and operational gaps before attackers do)\n"
+            . "• Government-Backed NCSC Cyber Essentials Certification (guiding you to verified compliance)\n\n"
+            . "Mind if I send over a quick 1-page overview of how this works for UK {$industry} firms?\n\n"
             . "Best regards,\n\n"
             . "Mohammed Nasar\n"
             . "TheNexteck | www.thenexteck.com\n"
