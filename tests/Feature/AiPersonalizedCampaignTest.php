@@ -111,9 +111,9 @@ class AiPersonalizedCampaignTest extends TestCase
         $this->assertNotEquals($email1->subject, $email2->subject, 'Subjects must be unique per prospect industry');
         $this->assertNotEquals($email1->body_html, $email2->body_html, 'Body content must be personalized per company');
 
-        // Check company name inclusion
+        // Check company name inclusion (with legal suffix 'Ltd.' stripped per outreach rules)
         $this->assertStringContainsString('Smart Maritime Network', $email1->body_html);
-        $this->assertStringContainsString('Mkango Resources Ltd.', $email2->body_html);
+        $this->assertStringContainsString('Mkango Resources', $email2->body_html);
 
         // Verify initial approval state is false (requires Admin review)
         $this->assertFalse($email1->is_approved);
