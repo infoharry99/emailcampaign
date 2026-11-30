@@ -22,13 +22,13 @@ class AwsSesService
 
     public function __construct()
     {
-        $this->region = MarketingSetting::get('aws_region', config('services.ses.region', 'ap-south-1'));
-        $this->configurationSet = (string) MarketingSetting::get('aws_ses_configuration_set', config('services.ses.configuration_set', ''));
-        $this->fromAddress = MarketingSetting::get('aws_ses_from_address', config('services.ses.from_address', 'noreply@marketing.thenexteck.com'));
-        $this->fromName = MarketingSetting::get('aws_ses_from_name', config('services.ses.from_name', 'TheNexteck Marketing'));
+        $this->region = trim((string) MarketingSetting::get('aws_region', config('services.ses.region', 'ap-south-1')));
+        $this->configurationSet = trim((string) MarketingSetting::get('aws_ses_configuration_set', config('services.ses.configuration_set', '')));
+        $this->fromAddress = trim((string) MarketingSetting::get('aws_ses_from_address', config('services.ses.from_address', 'noreply@marketing.thenexteck.com')));
+        $this->fromName = trim((string) MarketingSetting::get('aws_ses_from_name', config('services.ses.from_name', 'TheNexteck Marketing')));
 
-        $key = MarketingSetting::get('aws_access_key_id', config('services.ses.key'));
-        $secret = MarketingSetting::get('aws_secret_access_key', config('services.ses.secret'));
+        $key = trim((string) MarketingSetting::get('aws_access_key_id', config('services.ses.key')));
+        $secret = trim((string) MarketingSetting::get('aws_secret_access_key', config('services.ses.secret')));
 
         if (!empty($key) && !empty($secret)) {
             $this->sesClient = new SesClient([

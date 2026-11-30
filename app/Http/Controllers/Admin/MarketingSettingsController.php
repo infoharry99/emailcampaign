@@ -41,7 +41,7 @@ class MarketingSettingsController extends Controller
         ]);
 
         foreach ($validated as $key => $value) {
-            MarketingSetting::set($key, (string) $value);
+            MarketingSetting::set($key, trim((string) $value));
         }
 
         return back()->with('success', 'Amazon SES settings updated successfully.');
@@ -71,7 +71,7 @@ class MarketingSettingsController extends Controller
         ]);
 
         foreach ($validated as $key => $value) {
-            MarketingSetting::set($key, (string) $value);
+            MarketingSetting::set($key, trim((string) $value));
         }
 
         return back()->with('success', 'OpenAI API configuration updated successfully.');
