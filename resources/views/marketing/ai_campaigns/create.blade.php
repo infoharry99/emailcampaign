@@ -27,7 +27,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.store') }}" onsubmit="const btn = this.querySelector('button[type=submit]'); if(btn) { btn.disabled = true; btn.innerHTML = '<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Creating Campaign...'; }">
+            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.store') }}" enctype="multipart/form-data" onsubmit="const btn = this.querySelector('button[type=submit]'); if(btn) { btn.disabled = true; btn.innerHTML = '<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Creating Campaign...'; }">
                 @csrf
 
                 <!-- 1. Campaign Name -->
@@ -94,6 +94,17 @@
                     <textarea name="description" class="form-control @error('description') is-invalid @enderror" rows="4" required placeholder="Explain what type of email or offer we want to communicate. Example: Introduce our managed cloud and high-volume email deliverability services. Explain how we help companies reduce infrastructure costs and optimize operations, and invite them for a 15-minute introductory call." style="border-radius: 8px;">{{ old('description') }}</textarea>
                     <div class="form-text">AI will read this description and adapt the value proposition specifically to the prospect's industry.</div>
                     @error('description') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+
+                <!-- 5. Campaign Attachments -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center">
+                        <span>5. Campaign Attachments (Flyer / Brochure / PDF / Image)</span>
+                        <span class="badge bg-light text-muted border">Optional</span>
+                    </label>
+                    <input type="file" name="attachments[]" class="form-control @error('attachments.*') is-invalid @enderror" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" style="border-radius: 8px;">
+                    <div class="form-text">Upload your brochure, cyber security audit flyer, or presentation deck. These files will be delivered as attachments to every recipient via AWS SES.</div>
+                    @error('attachments.*') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">

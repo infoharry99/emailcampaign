@@ -18,7 +18,7 @@
         </div>
 
         <div class="flat-card p-4">
-            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.update', $campaign) }}">
+            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.update', $campaign) }}" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
 
@@ -75,6 +75,35 @@
                         4. Short Description & Offer Details <span class="text-danger">*</span>
                     </label>
                     <textarea name="description" class="form-control" rows="4" required style="border-radius: 8px;">{{ old('description', $campaign->description) }}</textarea>
+                </div>
+
+                <!-- 5. Attachments -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center">
+                        <span>5. Campaign Attachments (Flyer / Brochure / PDF / Image)</span>
+                        <span class="badge bg-light text-muted border">Optional</span>
+                    </label>
+
+                    @if(!empty($campaign->attachments))
+                        <div class="mb-3 p-3 bg-light rounded border">
+                            <label class="form-label fw-semibold small text-muted d-block mb-2">Current Attached Files (Check to remove):</label>
+                            <div class="d-flex flex-column gap-2">
+                                @foreach($campaign->attachments as $idx => $att)
+                                    <div class="form-check d-flex align-items-center gap-2">
+                                        <input class="form-check-input" type="checkbox" name="remove_attachments[]" value="{{ $idx }}" id="remove_att_{{ $idx }}">
+                                        <label class="form-check-label small d-flex align-items-center gap-2 text-danger" for="remove_att_{{ $idx }}">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                            <span class="text-dark">{{ $att['name'] ?? 'Attachment' }}</span>
+                                            <span class="text-muted">({{ number_format(($att['size'] ?? 0) / 1024, 1) }} KB)</span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    <input type="file" name="attachments[]" class="form-control" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" style="border-radius: 8px;">
+                    <div class="form-text">Select new files to attach (e.g. Cyber Security Brochure).</div>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">

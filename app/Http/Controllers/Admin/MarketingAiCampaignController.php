@@ -46,9 +46,26 @@ class MarketingAiCampaignController extends Controller
             'contact_list_ids.*' => 'exists:marketing_contact_lists,id',
             'subject' => 'required|string|max:255',
             'description' => 'required|string',
+            'attachments' => 'nullable|array',
+            'attachments.*' => 'file|max:20480',
         ]);
 
         $listIds = array_map('intval', $validated['contact_list_ids']);
+
+        $attachments = [];
+        if ($request->hasFile('attachments')) {
+            foreach ($request->file('attachments') as $file) {
+                if ($file->isValid()) {
+                    $storedPath = $file->store('marketing/attachments', 'public');
+                    $attachments[] = [
+                        'name' => $file->getClientOriginalName(),
+                        'path' => $storedPath,
+                        'size' => $file->getSize(),
+                        'mime' => $file->getMimeType(),
+                    ];
+                }
+            }
+        }
 
         $campaign = MarketingCampaign::create([
             'name' => $validated['name'],
@@ -61,6 +78,7 @@ class MarketingAiCampaignController extends Controller
             'target_criteria' => 'lists:' . implode(',', $listIds),
             'sending_mode' => 'ai',
             'status' => 'draft',
+            'attachments' => !empty($attachments) ? $attachments : null,
         ]);
 
         $campaign->recalculateStats();
@@ -134,9 +152,40 @@ class MarketingAiCampaignController extends Controller
             'contact_list_ids.*' => 'exists:marketing_contact_lists,id',
             'subject' => 'required|string|max:255',
             'description' => 'required|string',
+            'attachments' => 'nullable|array',
+            'attachments.*' => 'file|max:20480',
+            'remove_attachments' => 'nullable|array',
         ]);
 
         $listIds = array_map('intval', $validated['contact_list_ids']);
+
+        $existingAttachments = $campaign->attachments ?? [];
+        if ($request->has('remove_attachments')) {
+            $removeIndices = array_map('intval', (array) $request->input('remove_attachments'));
+            $kept = [];
+            foreach ($existingAttachments as $idx => $att) {
+                if (in_array($idx, $removeIndices, true)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($att['path'] ?? '');
+                } else {
+                    $kept[] = $att;
+                }
+            }
+            $existingAttachments = $kept;
+        }
+
+        if ($request->hasFile('attachments')) {
+            foreach ($request->file('attachments') as $file) {
+                if ($file->isValid()) {
+                    $storedPath = $file->store('marketing/attachments', 'public');
+                    $existingAttachments[] = [
+                        'name' => $file->getClientOriginalName(),
+                        'path' => $storedPath,
+                        'size' => $file->getSize(),
+                        'mime' => $file->getMimeType(),
+                    ];
+                }
+            }
+        }
 
         $campaign->update([
             'name' => $validated['name'],
@@ -146,6 +195,7 @@ class MarketingAiCampaignController extends Controller
             'product_service_details' => $validated['description'],
             'contact_list_ids' => $listIds,
             'target_criteria' => 'lists:' . implode(',', $listIds),
+            'attachments' => !empty($existingAttachments) ? $existingAttachments : null,
         ]);
 
         $campaign->recalculateStats();
