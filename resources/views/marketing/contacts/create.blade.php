@@ -26,6 +26,10 @@
                         <input type="text" name="name" class="form-control" value="{{ old('name') }}" placeholder="e.g. John Doe">
                     </div>
                     <div class="col-md-6">
+                        <label class="form-label fw-semibold">Job Title / Designation</label>
+                        <input type="text" name="job_title" class="form-control" value="{{ old('job_title') }}" placeholder="e.g. CEO, Founder, Director">
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
                         <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required placeholder="john@company.com">
                         @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -39,12 +43,28 @@
                         <input type="url" name="website" class="form-control" value="{{ old('website') }}" placeholder="https://company.com">
                     </div>
                     <div class="col-md-6">
+                        <label class="form-label fw-semibold">LinkedIn Profile URL</label>
+                        <input type="url" name="linkedin_url" class="form-control" value="{{ old('linkedin_url') }}" placeholder="https://linkedin.com/in/...">
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Phone Number</label>
-                        <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="+91 9876543210">
+                        <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="+44 207 123 4567">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">City</label>
+                        <input type="text" name="city" class="form-control" value="{{ old('city') }}" placeholder="e.g. London">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Country</label>
+                        <input type="text" name="country" class="form-control" value="{{ old('country') }}" placeholder="e.g. United Kingdom">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Business Industry / Niche</label>
-                        <input type="text" name="business_type" class="form-control" value="{{ old('business_type', 'Technology') }}" placeholder="e.g. SaaS, Logistics, Retail">
+                        <input type="text" name="business_type" class="form-control" value="{{ old('business_type', 'Insurance & FinTech') }}" placeholder="e.g. SaaS, Insurance, Logistics">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Employees Count / Size</label>
+                        <input type="text" name="employees_count" class="form-control" value="{{ old('employees_count') }}" placeholder="e.g. 11-50 employees">
                     </div>
                     <div class="col-12">
                         <label class="form-label fw-semibold">Business Description / Company Overview</label>

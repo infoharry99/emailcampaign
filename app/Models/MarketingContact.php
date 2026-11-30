@@ -13,12 +13,21 @@ class MarketingContact extends Model
 
     protected $fillable = [
         'name',
+        'job_title',
         'email',
         'company',
         'website',
+        'linkedin_url',
+        'company_linkedin',
         'phone',
+        'country',
+        'city',
+        'state',
+        'employees_count',
+        'annual_revenue',
         'business_type',
         'business_description',
+        'custom_fields',
         'verification_status',
         'consent_status',
         'consent_date',
@@ -37,6 +46,7 @@ class MarketingContact extends Model
         'consent_date' => 'datetime',
         'unsubscribed_at' => 'datetime',
         'last_emailed_at' => 'datetime',
+        'custom_fields' => 'array',
     ];
 
     protected static function booted()

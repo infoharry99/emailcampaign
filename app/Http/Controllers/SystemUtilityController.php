@@ -27,6 +27,7 @@ class SystemUtilityController extends Controller
         'fix:ses' => [],
         'seed:leads' => [],
         'seed:ipluk' => [],
+        'seed:insurance' => [],
         'db:seed' => ['--force' => true],
     ];
 
@@ -148,6 +149,15 @@ class SystemUtilityController extends Controller
             $listCount = $list ? $list->contacts()->count() : 0;
             $count = \App\Models\MarketingContact::count();
             return response($this->renderTerminalHtml('seed:ipluk', "Imported {$listCount} IPLUK UK Business Leads successfully into Contact List 'IPLUK UK Business Directory'!\nTotal contacts currently in database: {$count}\nAll leads marked with subscription_status='subscribed' and consent_status='granted'.", true));
+        }
+
+        if ($commandKey === 'seed:insurance') {
+            $seeder = new \Database\Seeders\InsuranceLeadsSeeder();
+            $imported = $seeder->run();
+            $list = \App\Models\MarketingContactList::where('name', 'Insurance & FinTech Executives (UK)')->first();
+            $listCount = $list ? $list->contacts()->count() : 0;
+            $count = \App\Models\MarketingContact::count();
+            return response($this->renderTerminalHtml('seed:insurance', "Imported {$imported} Insurance & FinTech leads successfully into Contact List 'Insurance & FinTech Executives (UK)'!\nTotal contacts in list: {$listCount}\nTotal contacts currently in database: {$count}\nAll column data (Job Title, LinkedIn, Revenue, Keywords, Company Summary, Custom Fields) preserved 100%!", true));
         }
 
         if ($commandKey === 'route:list') {

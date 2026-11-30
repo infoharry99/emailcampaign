@@ -64,10 +64,18 @@ class MarketingContactController extends Controller
     {
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
+            'job_title' => 'nullable|string|max:150',
             'email' => 'required|email|max:255|unique:marketing_contacts,email',
             'company' => 'nullable|string|max:255',
             'website' => 'nullable|string|max:255',
+            'linkedin_url' => 'nullable|string|max:255',
+            'company_linkedin' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:50',
+            'country' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'employees_count' => 'nullable|string|max:100',
+            'annual_revenue' => 'nullable|string|max:100',
             'business_type' => 'nullable|string|max:100',
             'business_description' => 'nullable|string',
             'consent_status' => 'required|in:granted,revoked,pending',
@@ -114,10 +122,18 @@ class MarketingContactController extends Controller
     {
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
+            'job_title' => 'nullable|string|max:150',
             'email' => 'required|email|max:255|unique:marketing_contacts,email,' . $contact->id,
             'company' => 'nullable|string|max:255',
             'website' => 'nullable|string|max:255',
+            'linkedin_url' => 'nullable|string|max:255',
+            'company_linkedin' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:50',
+            'country' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'employees_count' => 'nullable|string|max:100',
+            'annual_revenue' => 'nullable|string|max:100',
             'business_type' => 'nullable|string|max:100',
             'business_description' => 'nullable|string',
             'consent_status' => 'required|in:granted,revoked,pending',
@@ -208,11 +224,19 @@ class MarketingContactController extends Controller
         $nameIdx = $findCol(['name', 'full name', 'full_name', 'contact name', 'owner name', 'owner', 'founder', 'contact_name']);
         $firstNameIdx = $findCol(['first name', 'first_name', 'fname']);
         $lastNameIdx = $findCol(['last name', 'last_name', 'lname']);
+        $jobTitleIdx = $findCol(['job title', 'job_title', 'title', 'position', 'designation', 'role']);
         $companyIdx = $findCol(['company', 'company name', 'organization', 'account name', 'business name', 'business_name', 'business']);
         $websiteIdx = $findCol(['website', 'web', 'url', 'company website', 'site']);
-        $phoneIdx = $findCol(['phone', 'phone number', 'mobile', 'telephone', 'contact', 'contact number']);
+        $phoneIdx = $findCol(['phone', 'phone number', 'mobile', 'telephone', 'contact', 'contact number', 'company phone', 'company_phone']);
+        $countryIdx = $findCol(['country', 'person country', 'person_country', 'company country']);
+        $cityIdx = $findCol(['company city', 'city', 'company_city']);
+        $stateIdx = $findCol(['company state', 'state', 'company_state', 'province']);
+        $linkedinIdx = $findCol(['personal linkedin', 'linkedin', 'personal_linkedin', 'linkedin url', 'linkedin_url']);
+        $companyLinkedinIdx = $findCol(['company linkedin', 'company_linkedin']);
+        $employeesIdx = $findCol(['# employees', 'employees', 'employee_count', 'employees count', 'company size']);
+        $revenueIdx = $findCol(['annual revenue', 'revenue', 'annual_revenue']);
         $typeIdx = $findCol(['business_type', 'industry', 'industries', 'sector', 'category', 'business category']);
-        $descIdx = $findCol(['business_description', 'description', 'business description', 'about', 'overview', 'summary', 'notes', 'detail', 'details']);
+        $descIdx = $findCol(['company summary', 'business_description', 'description', 'business description', 'about', 'overview', 'summary', 'notes', 'detail', 'details']);
 
         $imported = 0;
         $skipped = 0;
@@ -247,11 +271,28 @@ class MarketingContactController extends Controller
                     $contactName = trim("{$first} {$last}") ?: null;
                 }
 
+                $jobTitle = $jobTitleIdx !== false ? (trim($row[$jobTitleIdx] ?? '') ?: null) : null;
                 $company = $companyIdx !== false ? (trim($row[$companyIdx] ?? '') ?: null) : null;
                 $website = $websiteIdx !== false ? (trim($row[$websiteIdx] ?? '') ?: null) : null;
                 $phone = $phoneIdx !== false ? (trim($row[$phoneIdx] ?? '') ?: null) : null;
+                $country = $countryIdx !== false ? (trim($row[$countryIdx] ?? '') ?: null) : null;
+                $city = $cityIdx !== false ? (trim($row[$cityIdx] ?? '') ?: null) : null;
+                $state = $stateIdx !== false ? (trim($row[$stateIdx] ?? '') ?: null) : null;
+                $linkedinUrl = $linkedinIdx !== false ? (trim($row[$linkedinIdx] ?? '') ?: null) : null;
+                $companyLinkedin = $companyLinkedinIdx !== false ? (trim($row[$companyLinkedinIdx] ?? '') ?: null) : null;
+                $employeesCount = $employeesIdx !== false ? (trim($row[$employeesIdx] ?? '') ?: null) : null;
+                $annualRevenue = $revenueIdx !== false ? (trim($row[$revenueIdx] ?? '') ?: null) : null;
                 $businessType = ($typeIdx !== false && !empty($row[$typeIdx])) ? trim($row[$typeIdx]) : 'Business';
                 $businessDescription = ($descIdx !== false && !empty($row[$descIdx])) ? trim($row[$descIdx]) : null;
+
+                // Collect all columns data into custom_fields to guarantee zero data loss
+                $customFields = [];
+                foreach ($header as $colIdx => $colKey) {
+                    $val = trim($row[$colIdx] ?? '');
+                    if ($val !== '' && $val !== '[]' && $val !== 'N/A') {
+                        $customFields[$colKey] = $val;
+                    }
+                }
 
                 // Check existing
                 $existing = MarketingContact::where('email', $email)->first();
@@ -263,11 +304,22 @@ class MarketingContactController extends Controller
 
                     $updateData = [];
                     if ($contactName && empty($existing->name)) $updateData['name'] = $contactName;
+                    if ($jobTitle && empty($existing->job_title)) $updateData['job_title'] = $jobTitle;
                     if ($company && empty($existing->company)) $updateData['company'] = $company;
                     if ($website && empty($existing->website)) $updateData['website'] = $website;
                     if ($phone && empty($existing->phone)) $updateData['phone'] = $phone;
+                    if ($country && empty($existing->country)) $updateData['country'] = $country;
+                    if ($city && empty($existing->city)) $updateData['city'] = $city;
+                    if ($state && empty($existing->state)) $updateData['state'] = $state;
+                    if ($linkedinUrl && empty($existing->linkedin_url)) $updateData['linkedin_url'] = $linkedinUrl;
+                    if ($companyLinkedin && empty($existing->company_linkedin)) $updateData['company_linkedin'] = $companyLinkedin;
+                    if ($employeesCount && empty($existing->employees_count)) $updateData['employees_count'] = $employeesCount;
+                    if ($annualRevenue && empty($existing->annual_revenue)) $updateData['annual_revenue'] = $annualRevenue;
                     if ($businessType !== 'Business' && $existing->business_type === 'Business') $updateData['business_type'] = $businessType;
                     if ($businessDescription && empty($existing->business_description)) $updateData['business_description'] = $businessDescription;
+                    if (!empty($customFields)) {
+                        $updateData['custom_fields'] = array_merge($existing->custom_fields ?? [], $customFields);
+                    }
 
                     if (!empty($updateData)) {
                         $existing->update($updateData);
@@ -283,6 +335,21 @@ class MarketingContactController extends Controller
 
                 $contact = MarketingContact::create([
                     'email' => $email,
+                    'name' => $contactName,
+                    'job_title' => $jobTitle,
+                    'company' => $company,
+                    'website' => $website,
+                    'phone' => $phone,
+                    'country' => $country,
+                    'city' => $city,
+                    'state' => $state,
+                    'linkedin_url' => $linkedinUrl,
+                    'company_linkedin' => $companyLinkedin,
+                    'employees_count' => $employeesCount,
+                    'annual_revenue' => $annualRevenue,
+                    'business_type' => $businessType,
+                    'business_description' => $businessDescription,
+                    'custom_fields' => $customFields,
                     'name' => $contactName,
                     'company' => $company,
                     'website' => $website,

@@ -159,13 +159,28 @@ CRITICAL DIRECTIVES:
    - "ai_rationale": 1 concise sentence explaining the specific business angle used for this prospect.
 EOT;
 
+        $role = $contact->job_title ?: 'Executive';
+        $location = trim(($contact->city ? $contact->city . ', ' : '') . ($contact->country ?: ''));
+        $extraContext = '';
+        if (!empty($contact->custom_fields)) {
+            if (!empty($contact->custom_fields['Profile Summary'])) {
+                $extraContext .= "\n- Prospect Background: " . $contact->custom_fields['Profile Summary'];
+            }
+            if (!empty($contact->custom_fields['Company Keywords'])) {
+                $extraContext .= "\n- Focus Areas & Keywords: " . (is_array($contact->custom_fields['Company Keywords']) ? implode(', ', $contact->custom_fields['Company Keywords']) : $contact->custom_fields['Company Keywords']);
+            }
+        }
+
         $userPrompt = "PROSPECT DOSSIER:\n"
             . "- Full Name: " . ($contact->name ?: 'Business Leader') . "\n"
+            . "- Job Title / Executive Role: " . $role . "\n"
             . "- Email Address: " . $contact->email . "\n"
             . "- Company Name: " . ($contact->company ?: 'Your Organization') . "\n"
             . "- Website URL: " . ($contact->website ?: 'N/A') . "\n"
+            . ($location ? "- Location: " . $location . "\n" : "")
             . "- Industry / Business Type: " . ($contact->business_type ?: 'Commercial Enterprise') . "\n"
-            . "- Business Description / Notes: " . ($contact->business_description ?: ($contact->company . ' operating within the ' . ($contact->business_type ?: 'commercial') . ' market.')) . "\n\n"
+            . "- Business Description / Notes: " . ($contact->business_description ?: ($contact->company . ' operating within the ' . ($contact->business_type ?: 'commercial') . ' market.'))
+            . $extraContext . "\n\n"
             . "CAMPAIGN INSTRUCTIONS:\n"
             . "- Topic / Subject: " . $campaignTopic . "\n"
             . "- Communication Goal & Offer Details: " . $campaignDesc . "\n\n"
@@ -249,10 +264,12 @@ EOT;
             $valueSentence = "At TheNexteck, we partner with forward-thinking organizations to " . lcfirst(rtrim($cleanDesc, '.'));
         }
 
+        $roleClause = $contact->job_title ? "Given your role as {$contact->job_title} at {$company}" : "Given your role at {$company}";
+
         $bodyHtml = "<p>Hi {$name},</p>"
             . "<p>I've been closely following {$company}'s presence in the {$industry} market and wanted to connect specifically regarding {$industrySpecificFocus}.</p>"
             . "<p>{$valueSentence}.</p>"
-            . "<p>Given your role at {$company}, would you be open to a brief 10-minute introductory conversation next Tuesday to explore whether this could create meaningful value for your team?</p>"
+            . "<p>{$roleClause}, would you be open to a brief 10-minute introductory conversation next Tuesday to explore whether this could create meaningful value for your team?</p>"
             . "<p>Best regards,<br><strong>Strategic Growth Team</strong><br>TheNexteck</p>";
 
         $bodyText = strip_tags($bodyHtml);

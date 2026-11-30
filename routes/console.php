@@ -22,3 +22,12 @@ Artisan::command('seed:ipluk', function () {
     $count = \App\Models\MarketingContact::count();
     $this->info("Imported {$listCount} IPLUK UK Business Leads into list 'IPLUK UK Business Directory'! Total contacts: {$count}");
 })->purpose('Seed 187 IPLUK UK Business Directory leads into Contacts Master and Contact List');
+
+Artisan::command('seed:insurance', function () {
+    $this->info('Importing 540+ Insurance & FinTech executive leads with all column data...');
+    $imported = (new \Database\Seeders\InsuranceLeadsSeeder())->run();
+    $list = \App\Models\MarketingContactList::where('name', 'Insurance & FinTech Executives (UK)')->first();
+    $listCount = $list ? $list->contacts()->count() : 0;
+    $count = \App\Models\MarketingContact::count();
+    $this->info("Imported {$imported} leads ({$listCount} in list 'Insurance & FinTech Executives (UK)'). Total contacts: {$count}");
+})->purpose('Import Insurance-806 leads with full column retention into Contacts Master and Contact List');

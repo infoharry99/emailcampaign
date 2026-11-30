@@ -94,7 +94,19 @@
                         CNT-{{ str_pad($contact->id, 4, '0', STR_PAD_LEFT) }}
                     </td>
                     <td>
-                        <div class="fw-bold" style="color: #0f172a;">{{ $contact->name ?: 'N/A' }}</div>
+                        <div class="fw-bold d-flex align-items-center gap-1" style="color: #0f172a;">
+                            {{ $contact->name ?: 'N/A' }}
+                            @if($contact->linkedin_url)
+                                <a href="{{ $contact->linkedin_url }}" target="_blank" class="text-primary" title="LinkedIn Profile" style="font-size: 0.85rem;">
+                                    <i class="fa-brands fa-linkedin"></i>
+                                </a>
+                            @endif
+                        </div>
+                        @if($contact->job_title)
+                            <div class="badge bg-light text-dark border my-1" style="font-size: 0.7rem; font-weight: 500;">
+                                {{ $contact->job_title }}
+                            </div>
+                        @endif
                         <div class="text-primary small">{{ $contact->email }}</div>
                         @if($contact->lists->isNotEmpty())
                             <div class="mt-1 d-flex flex-wrap gap-1">
@@ -107,9 +119,21 @@
                         @endif
                     </td>
                     <td>
-                        <div class="fw-semibold" style="color: #0f172a;">{{ $contact->company ?: '—' }}</div>
+                        <div class="fw-semibold" style="color: #0f172a;">
+                            {{ $contact->company ?: '—' }}
+                            @if($contact->company_linkedin)
+                                <a href="{{ $contact->company_linkedin }}" target="_blank" class="text-muted ms-1" title="Company LinkedIn" style="font-size: 0.75rem;">
+                                    <i class="fa-brands fa-linkedin"></i>
+                                </a>
+                            @endif
+                        </div>
+                        @if($contact->city || $contact->country)
+                            <div class="small text-muted" style="font-size: 0.72rem;">
+                                <i class="fa-solid fa-location-dot me-1 text-secondary"></i>{{ trim(($contact->city ? $contact->city . ', ' : '') . ($contact->country ?: '')) }}
+                            </div>
+                        @endif
                         @if($contact->website)
-                            <a href="{{ $contact->website }}" target="_blank" class="small text-muted text-decoration-none">
+                            <a href="{{ $contact->website }}" target="_blank" class="small text-muted text-decoration-none d-block">
                                 <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>{{ Str::limit($contact->website, 22) }}
                             </a>
                         @endif

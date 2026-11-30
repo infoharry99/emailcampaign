@@ -31,6 +31,10 @@
                         <input type="text" name="name" class="form-control form-control-sm" value="{{ old('name', $contact->name) }}" style="border-radius: 8px; border-color: #e2e8f0;">
                     </div>
                     <div class="col-md-6">
+                        <label class="form-label fw-semibold" style="font-size: 0.8rem;">Job Title / Designation</label>
+                        <input type="text" name="job_title" class="form-control form-control-sm" value="{{ old('job_title', $contact->job_title) }}" placeholder="e.g. CEO, Managing Director" style="border-radius: 8px; border-color: #e2e8f0;">
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold" style="font-size: 0.8rem;">Email Address <span class="text-danger">*</span></label>
                         <input type="email" name="email" class="form-control form-control-sm @error('email') is-invalid @enderror" value="{{ old('email', $contact->email) }}" required style="border-radius: 8px; border-color: #e2e8f0;">
                         @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -44,12 +48,28 @@
                         <input type="url" name="website" class="form-control form-control-sm" value="{{ old('website', $contact->website) }}" style="border-radius: 8px; border-color: #e2e8f0;">
                     </div>
                     <div class="col-md-6">
+                        <label class="form-label fw-semibold" style="font-size: 0.8rem;">LinkedIn Profile URL</label>
+                        <input type="url" name="linkedin_url" class="form-control form-control-sm" value="{{ old('linkedin_url', $contact->linkedin_url) }}" placeholder="https://linkedin.com/in/..." style="border-radius: 8px; border-color: #e2e8f0;">
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold" style="font-size: 0.8rem;">Phone Number</label>
                         <input type="text" name="phone" class="form-control form-control-sm" value="{{ old('phone', $contact->phone) }}" style="border-radius: 8px; border-color: #e2e8f0;">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" style="font-size: 0.8rem;">City</label>
+                        <input type="text" name="city" class="form-control form-control-sm" value="{{ old('city', $contact->city) }}" placeholder="e.g. London" style="border-radius: 8px; border-color: #e2e8f0;">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" style="font-size: 0.8rem;">Country</label>
+                        <input type="text" name="country" class="form-control form-control-sm" value="{{ old('country', $contact->country) }}" placeholder="e.g. United Kingdom" style="border-radius: 8px; border-color: #e2e8f0;">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold" style="font-size: 0.8rem;">Industry / Business Type</label>
                         <input type="text" name="business_type" class="form-control form-control-sm" value="{{ old('business_type', $contact->business_type) }}" style="border-radius: 8px; border-color: #e2e8f0;">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" style="font-size: 0.8rem;">Employees Count / Size</label>
+                        <input type="text" name="employees_count" class="form-control form-control-sm" value="{{ old('employees_count', $contact->employees_count) }}" placeholder="e.g. 11-50 employees" style="border-radius: 8px; border-color: #e2e8f0;">
                     </div>
                     <div class="col-12">
                         <label class="form-label fw-semibold" style="font-size: 0.8rem;">Business Description / Company Overview</label>
