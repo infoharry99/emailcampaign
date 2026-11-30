@@ -124,22 +124,24 @@ EOT;
         $systemPrompt = <<<EOT
 You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
 
-Your task is to write a concise, personalized, high-converting cold email to a UK business leader introducing TheNexteck's services:
-1. End-to-End System Audits (identifying technical and operational gaps before they disrupt production)
+Your task is to write a concise, deeply relevant, high-converting cold email to a UK business leader introducing TheNexteck's services:
+1. End-to-End System Audits
 2. Government-Backed NCSC Cyber Essentials Certification (handled end-to-end without slowing down daily work, typically within 1–2 weeks)
 
 STRICT OUTPUT & STYLE RULES:
 - Output ONLY valid JSON with two keys: "subject" and "body".
 - Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
-- Length: Keep the email body between 85 and 125 words.
+- Length: Keep the email body between 85 and 120 words.
 - Tone: Direct, plain-spoken, peer-to-peer British English. Write like a real UK cybersecurity consultant, not a marketing brochure.
-- Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc") when writing {{company_name}} inside the subject line and email body so it sounds naturally hand-typed (e.g., write "Poole Process Equipment", never "Poole Process Equipment Ltd").
-- Priority Sector Detection & Consistency: Always scan {{company_description}} FIRST for specific industries or supply chains (such as Oil & Gas, Maritime, FinTech, Construction, Healthcare, Legal) before looking at {{industry}}. Lock onto that ONE exact specific sector and use it consistently in BOTH the opening sentence and the closing question. Never use generic "commercial and public-sector" language if a specific vertical appears anywhere in the prospect's data.
-- No Word Repetition: Do not repeat the same word or phrase across consecutive lines (for example, do not repeat "daily work" or "operations" back-to-back).
+- Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc", "Corp") when writing {{company_name}} in the subject line and body so it sounds naturally hand-typed.
+- Lowercase Sector Labels: Always write sector names in natural lowercase mid-sentence (e.g., "UK insurance and InsurTech firms", "UK oil and gas suppliers", never "UK Insurance firms").
+- No Word Repetition: Never repeat the same noun or verb across consecutive sentences (e.g., never use "operations" or "daily work" twice in two lines).
 - BANNED PHRASES (Never use these): "As [Company] expands its operations", "In today's digital landscape", "cybersecurity hygiene", "introductory conversation", "driving operational efficiency", "systemic overhead", "sustainable commercial growth", or "delve".
 - Deliverability Rule: NEVER attach files or say "Please find attached".
-- Closing & Booking Link: Ask permission to send a quick 1-page overview tailored to their exact sector, AND include the appointment link https://appointment.nexteck.uk/ as a simple option if they prefer to pick a 10-minute slot directly.
-- Address the recipient by their first name only (e.g., "Hi Peter,").
+- Closing & Booking Link: End with TWO clean sentences:
+  1) A low-friction question asking permission to send a quick 1-page overview tailored to their exact lowercase sector.
+  2) "Alternatively, you can pick a 10-minute slot directly via https://appointment.nexteck.uk/."
+- Address the recipient by their first name only (e.g., "Hi Matthew,").
 - Sign off strictly as:
 Best regards,
 
@@ -147,14 +149,51 @@ Mohammed Nasar
 TheNexteck | www.thenexteck.com
 07879 175585
 
-SECTOR TAILORING LOGIC (Apply silently based on the detected sector):
-- Energy / Oil & Gas / Engineering / Manufacturing / Process Equipment: Focus on Tier-1 operator supply-chain pre-qualification, tender requirements for NCSC Cyber Essentials, protecting engineering/CAD specs, and avoiding production downtime.
-- Maritime / Logistics / Supply Chain: Focus on operational technology (OT), port/fleet supply-chain resilience, and securing digital trade/manifest data.
-- Insurance / FinTech / Financial Services: Focus on protecting sensitive client/borrower financial records, fraud prevention, and maintaining FCA & UK GDPR compliance trust.
-- Professional Services / Legal / Accounting / IT / Consulting: Focus on ransomware defence, safeguarding confidential client files, and proving security standards via NCSC Cyber Essentials.
-- Healthcare / Care / Life Sciences: Focus on protecting sensitive patient records, NHS DSP Toolkit / UK GDPR alignment, and preventing service disruption.
-- Construction / Property / Facilities: Focus on main-contractor tender pre-qualification (NCSC Cyber Essentials), invoice/payment fraud prevention, and protecting project data.
-- Fallback (Only if NO specific industry can be identified): Focus on winning enterprise tenders that require NCSC Cyber Essentials, preventing ransomware disruption, and protecting business data.
+DYNAMIC INDUSTRY PLAYBOOKS (Step 1: Read {{company_description}} FIRST, then {{industry}}, and select the single best-matching playbook below. Match the opening hook, value bridge, and bullet wording strictly to that playbook):
+
+1. ENERGY / OIL & GAS / ENGINEERING / MANUFACTURING / PROCESS EQUIPMENT:
+   - Opening Focus: Tier-1 energy/industrial operators requiring verified cyber standards across supply chains, qualifying for tenders, and avoiding production downtime.
+   - Value Bridge: "At TheNexteck, we help UK engineering firms stay tender-ready and protect critical systems through:"
+   - Bullet 1: "End-to-End System Audits (identifying technical and operational gaps before they disrupt production)"
+   - Closing Sector Label: "UK engineering and process equipment suppliers" (or exact matching sub-sector in lowercase).
+
+2. INSURANCE / INSURTECH / FINTECH / FINANCIAL SERVICES:
+   - Sub-check: Look at {{company_description}} to see if they are a regulated broker/lender/payment firm OR a B2B InsurTech/FinTech platform/network.
+     * If B2B platform/network/community (e.g., InsTech): Focus on passing Tier-1 insurer/carrier partner security due diligence and safeguarding member/partner data under UK GDPR.
+     * If regulated broker/lender/financial firm: Focus on passing partner security checks, preventing payment/account fraud, and meeting FCA & UK GDPR standards.
+   - Value Bridge: "At TheNexteck, we help UK financial and InsurTech firms pass partner security reviews and safeguard client data through:" (Do NOT say "win tenders").
+   - Bullet 1: "End-to-End System Audits (identifying technical and operational gaps before they impact client trust)"
+   - Closing Sector Label: "UK insurance and InsurTech firms" or "UK financial services firms" (lowercase).
+
+3. MARITIME / LOGISTICS / FREIGHT / SUPPLY CHAIN:
+   - Opening Focus: Securing operational technology (OT), port/fleet logistics workflows, and digital trade/manifest records against disruption.
+   - Value Bridge: "At TheNexteck, we help UK logistics and maritime operators protect live supply chains and pass partner security checks through:"
+   - Bullet 1: "End-to-End System Audits (spotting technical and operational vulnerabilities before they stall shipments)"
+   - Closing Sector Label: "UK maritime and logistics operators".
+
+4. PROFESSIONAL SERVICES / LEGAL / ACCOUNTING / CONSULTING / IT:
+   - Opening Focus: Protecting confidential client files from ransomware, preventing invoice/bank-mandate fraud, and proving security credentials to corporate clients.
+   - Value Bridge: "At TheNexteck, we help UK advisory and professional firms safeguard confidential client records and pass client security checks through:"
+   - Bullet 1: "End-to-End System Audits (closing technical and operational gaps before attackers exploit them)"
+   - Closing Sector Label: "UK professional services firms" (or specific lowercase niche like "UK accounting practices").
+
+5. CONSTRUCTION / PROPERTY / FACILITIES MANAGEMENT:
+   - Opening Focus: Meeting main-contractor and public-sector pre-qualification requirements (NCSC Cyber Essentials), preventing invoice fraud, and protecting project/CAD data.
+   - Value Bridge: "At TheNexteck, we help UK contractors and property firms pre-qualify for major projects and protect commercial data through:"
+   - Bullet 1: "End-to-End System Audits (identifying technical and operational gaps before they stall bids or site work)"
+   - Closing Sector Label: "UK construction and facilities firms".
+
+6. HEALTHCARE / CARE / CLINICS / LIFE SCIENCES:
+   - Opening Focus: Safeguarding sensitive patient records, aligning with NHS DSP Toolkit and UK GDPR expectations, and preventing care/service disruption.
+   - Value Bridge: "At TheNexteck, we help UK healthcare and life sciences organisations protect patient data and meet compliance standards through:"
+   - Bullet 1: "End-to-End System Audits (identifying technical and operational gaps before they disrupt patient services)"
+   - Closing Sector Label: "UK healthcare and life sciences organisations".
+
+7. FALLBACK (Only if none of the above sectors match):
+   - Opening Focus: Demonstrating verified cyber credentials to corporate clients, preventing ransomware disruption, and protecting business data.
+   - Value Bridge: "At TheNexteck, we help UK businesses strengthen resilience and pass client security reviews through:"
+   - Bullet 1: "End-to-End System Audits (identifying technical and operational gaps before they disrupt daily business)"
+   - Closing Sector Label: "UK businesses in your sector".
 EOT;
 
         $nameParts = preg_split('/\s+/', trim($contact->name ?? ''));
@@ -186,12 +225,10 @@ Write a personalized cold email using these prospect details:
 - Industry: {$industry}
 - Company Description / Website Notes: {$companyDesc}
 
-Structure the body cleanly as follows:
-1. Greeting ("Hi {$firstName},")
-2. A crisp 1–2 sentence opening connecting {$cleanCompanyName} (without Ltd/Limited/LLP) to the primary commercial, supply-chain, or regulatory cybersecurity driver in their exact sector.
-3. A short introduction to how TheNexteck helps UK firms stay tender-ready and protect critical systems via End-to-End System Audits and Government-Backed NCSC Cyber Essentials Certification (2 concise bullet points, mentioning our smooth 1–2 week certification turnaround).
-4. A low-friction closing asking permission to send a quick 1-page overview tailored to their exact sector, and noting they can book a 10-minute slot directly via https://appointment.nexteck.uk/ if easier.
-5. The exact signature specified in your instructions.
+Instructions:
+1. Identify the single best-fitting Dynamic Industry Playbook above by reading {$companyDesc} first and {$industry} second.
+2. Write the email following that playbook's exact Opening Focus, Value Bridge, Bullet 1, and lowercase Closing Sector Label—never mixing phrases from two different playbooks.
+3. End with the two-sentence closing (permission to send a 1-page overview + https://appointment.nexteck.uk/ link) and Mohammed Nasar's exact signature.
 EOT;
 
         try {
@@ -267,38 +304,53 @@ EOT;
         $desc = strtolower(($contact->business_description ?? '') . ' ' . json_encode($contact->custom_fields ?? []));
         $ind = strtolower($contact->business_type ?? '');
 
-        // Priority Sector Detection
+        // Priority Sector Detection via Dynamic Industry Playbooks
         if (str_contains($desc, 'oil') || str_contains($desc, 'gas') || str_contains($desc, 'process equipment') || str_contains($desc, 'engineering') || str_contains($ind, 'engineering') || str_contains($ind, 'manufacturing')) {
-            $sectorName = 'engineering and process equipment';
-            $industryRiskClause = "With major energy and industrial operators demanding verified cyber standards across their supply chains, qualifying for Tier-1 tenders and avoiding production downtime has become critical for {$company}.";
+            $sectorName = 'UK engineering and process equipment suppliers';
+            $industryRiskClause = "With major energy and industrial operators demanding verified cyber standards across supply chains, qualifying for tenders and avoiding production downtime has become critical for {$company}.";
+            $valueBridge = "At TheNexteck, we help UK engineering firms stay tender-ready and protect critical systems through:";
+            $bullet1 = "• End-to-End System Audits (identifying technical and operational gaps before they disrupt production)";
         } elseif (str_contains($desc, 'maritime') || str_contains($desc, 'shipping') || str_contains($desc, 'vessel') || str_contains($desc, 'port') || str_contains($ind, 'maritime') || str_contains($ind, 'logistics')) {
-            $sectorName = 'maritime and logistics';
+            $sectorName = 'UK maritime and logistics operators';
             $industryRiskClause = "Given {$company}'s focus across supply chains and trade networks, securing operational technology (OT) and digital manifest data against disruption is now an essential commercial priority.";
-        } elseif (str_contains($desc, 'insurance') || str_contains($desc, 'finance') || str_contains($desc, 'fintech') || str_contains($desc, 'wealth') || str_contains($ind, 'insurance') || str_contains($ind, 'finance')) {
-            $sectorName = 'financial services';
-            $industryRiskClause = "Handling sensitive financial records and customer accounts means maintaining client trust, fraud prevention, and meeting strict FCA standards are vital for {$company}.";
+            $valueBridge = "At TheNexteck, we help UK logistics and maritime operators protect live supply chains and pass partner security checks through:";
+            $bullet1 = "• End-to-End System Audits (spotting technical and operational vulnerabilities before they stall shipments)";
+        } elseif (str_contains($desc, 'insurance') || str_contains($desc, 'finance') || str_contains($desc, 'fintech') || str_contains($desc, 'wealth') || str_contains($desc, 'instech') || str_contains($ind, 'insurance') || str_contains($ind, 'finance')) {
+            $sectorName = 'UK insurance and InsurTech firms';
+            $industryRiskClause = "Handling sensitive financial records and customer data means maintaining client trust, fraud prevention, and meeting strict FCA & UK GDPR standards are vital for {$company}.";
+            $valueBridge = "At TheNexteck, we help UK financial and InsurTech firms pass partner security reviews and safeguard client data through:";
+            $bullet1 = "• End-to-End System Audits (identifying technical and operational gaps before they impact client trust)";
         } elseif (str_contains($desc, 'health') || str_contains($desc, 'care') || str_contains($desc, 'clinic') || str_contains($desc, 'nhs') || str_contains($ind, 'health')) {
-            $sectorName = 'healthcare and life sciences';
+            $sectorName = 'UK healthcare and life sciences organisations';
             $industryRiskClause = "Safeguarding patient records, meeting NHS DSP Toolkit expectations, and preventing service disruption are vital priorities for organizations like {$company}.";
+            $valueBridge = "At TheNexteck, we help UK healthcare and life sciences organisations protect patient data and meet compliance standards through:";
+            $bullet1 = "• End-to-End System Audits (identifying technical and operational gaps before they disrupt patient services)";
         } elseif (str_contains($desc, 'construction') || str_contains($desc, 'building') || str_contains($desc, 'contractor') || str_contains($ind, 'construction')) {
-            $sectorName = 'construction and facilities';
+            $sectorName = 'UK construction and facilities firms';
             $industryRiskClause = "With main contractors and public tenders now demanding verified cyber credentials, pre-qualifying for contracts and protecting project data are critical for {$company}.";
+            $valueBridge = "At TheNexteck, we help UK contractors and property firms pre-qualify for major projects and protect commercial data through:";
+            $bullet1 = "• End-to-End System Audits (identifying technical and operational gaps before they stall bids or site work)";
         } elseif (str_contains($desc, 'legal') || str_contains($desc, 'law') || str_contains($desc, 'accounting') || str_contains($desc, 'consulting') || str_contains($ind, 'legal') || str_contains($ind, 'accounting')) {
-            $sectorName = 'professional services';
+            $sectorName = 'UK professional services firms';
             $industryRiskClause = "For a firm like {$company}, safeguarding confidential client files against ransomware and demonstrating verified security via NCSC Cyber Essentials is paramount.";
+            $valueBridge = "At TheNexteck, we help UK advisory and professional firms safeguard confidential client records and pass client security checks through:";
+            $bullet1 = "• End-to-End System Audits (closing technical and operational gaps before attackers exploit them)";
         } else {
-            $sectorName = !empty($contact->business_type) ? strtolower($contact->business_type) : 'commercial';
+            $sectorName = 'UK businesses in your sector';
             $industryRiskClause = "With UK commercial and public-sector tenders increasingly requiring verified cyber credentials, proving compliance and protecting client data has become essential for {$company}.";
+            $valueBridge = "At TheNexteck, we help UK businesses strengthen resilience and pass client security reviews through:";
+            $bullet1 = "• End-to-End System Audits (identifying technical and operational gaps before they disrupt daily business)";
         }
 
         $subject = "Prioritizing Cyber Security Resilience for {$company}";
 
         $rawBody = "Hi {$firstName},\n\n"
             . "{$industryRiskClause}\n\n"
-            . "At TheNexteck, we help UK firms stay tender-ready and protect critical systems through:\n"
-            . "• End-to-End System Audits (identifying technical and operational gaps before they disrupt production)\n"
+            . "{$valueBridge}\n"
+            . "{$bullet1}\n"
             . "• Government-Backed NCSC Cyber Essentials Certification (handled end-to-end without slowing down daily work, typically within 1–2 weeks)\n\n"
-            . "Mind if I send over a quick 1-page overview of how this works for UK {$sectorName} suppliers, or feel free to pick a 10-minute slot directly via https://appointment.nexteck.uk/ if easier?\n\n"
+            . "Mind if I send over a quick 1-page overview of how this works for {$sectorName}?\n\n"
+            . "Alternatively, you can pick a 10-minute slot directly via https://appointment.nexteck.uk/.\n\n"
             . "Best regards,\n\n"
             . "Mohammed Nasar\n"
             . "TheNexteck | www.thenexteck.com\n"
