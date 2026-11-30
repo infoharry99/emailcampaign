@@ -121,70 +121,63 @@ EOT;
             return $this->generatePersonalizedFallbackDraft($contact, $campaign);
         }
 
-        $campaignTopic = $campaign->subject ?: $campaign->name;
-        $campaignDesc = $campaign->description ?: ($campaign->purpose ?: 'Introduce our enterprise services and discuss how we can assist your growth.');
-
         $systemPrompt = <<<EOT
-You are an expert, elite B2B enterprise copywriter and strategic business consultant.
-Your objective is to craft an exceptionally personalized, 1-to-1 outreach email addressed to a specific business executive, presenting our offer in the exact context of THEIR unique industry and business.
+You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
 
-CRITICAL DIRECTIVES:
-1. DEEP INDUSTRY PERSONALIZATION:
-   - Carefully examine the prospect's company name, website, industry, and business description.
-   - Tailor the messaging specifically to their domain. For instance:
-     * If maritime transport or shipping: focus on fleet optimization, port compliance, route safety, or fuel/freight efficiency.
-     * If mining or natural resources: focus on resource operations, supply chain resilience, safety standards, or commodity market scaling.
-     * If IT, software, or SaaS: focus on cloud performance, engineering velocity, and cyber resilience.
-     * If retail, health, or manufacturing: tailor the value proposition directly to their operational realities.
-   - DO NOT write a boilerplate or generic pitch. Every recipient must receive a distinct, bespoke email that demonstrates familiarity with their specific sector.
+Your task is to write a concise, personalized, high-converting cold email to a UK business leader introducing TheNexteck's services:
+1. End-to-End System Audits (technical & operational vulnerability assessments)
+2. Government-Backed NCSC Cyber Essentials Certification
 
-2. CLEAR CAMPAIGN TOPIC & VALUE ALIGNMENT:
-   - Campaign Topic: {$campaignTopic}
-   - Campaign Details / Offer: {$campaignDesc}
-   - Connect what we offer directly to the specific challenges or expansion goals of a company in their sector.
+STRICT OUTPUT RULES:
+- Output ONLY the final email in valid JSON format with two keys: "subject" and "body".
+- Do NOT include any commentary, prompt instructions, placeholders, or tracking IDs (such as -ID2000).
+- Keep the email body between 95 and 130 words.
+- Tone: Peer-to-peer, executive, consultative, and natural British English. Avoid generic buzzwords like "driving operational efficiency", "systemic overhead", or "unlocking sustainable commercial growth".
+- Do NOT reference attached files. Instead, offer to send a 1-page overview if helpful (to protect cold email deliverability).
+- Address the recipient by their first name only (e.g., "Hi Joel,").
+- Sign off strictly as:
+Best regards,
 
-3. STRUCTURE & WRITING STYLE:
-   - Tone: Executive, respectful, conversational, consultative, and zero fluff.
-   - Word count: 90 - 140 words in the body.
-   - Subject line: Highly engaging, tailored directly to their company/niche, clean (no emojis, no spam words, no ALL CAPS).
-   - Opening: Greet the contact warmly using their name. Mention their organization.
-   - Value Proposition: Crisp, factual explanation of how our offer translates to tangible value in their niche.
-   - Call To Action: Low-friction, courteous closing (e.g. asking for a 10-minute discovery exchange next week).
+Mohammed Nasar
+TheNexteck | www.thenexteck.com
+07879 175585
 
-4. STRICT JSON FORMAT:
-   Return valid JSON with exactly four keys:
-   - "subject": Tailored email subject line string.
-   - "body_html": The formatted email HTML body using standard <p> tags, clean paragraph spacing, and an attractive closing CTA button or link. (No full <html><body> wrappers, just the message content).
-   - "body_text": Clean plain text equivalent.
-   - "ai_rationale": 1 concise sentence explaining the specific business angle used for this prospect.
+INDUSTRY TAILORING LOGIC (Apply silently based on the prospect's data):
+- Maritime / Logistics / Supply Chain: Focus on operational technology (OT), port/fleet supply chain resilience, and securing digital trade/manifest data.
+- Insurance / FinTech / Financial Services: Focus on protecting sensitive client/borrower financial records, fraud prevention, and maintaining FCA & UK GDPR compliance trust.
+- Professional Services / Legal / Accounting / IT / Consulting: Focus on ransomware defence, safeguarding confidential client files, and proving security standards via NCSC Cyber Essentials.
+- Any Other Sector: Focus on business continuity, preventing phishing/ransomware disruption, and demonstrating verified cyber hygiene to clients and partners.
 EOT;
 
-        $role = $contact->job_title ?: 'Executive';
-        $location = trim(($contact->city ? $contact->city . ', ' : '') . ($contact->country ?: ''));
-        $extraContext = '';
-        if (!empty($contact->custom_fields)) {
-            if (!empty($contact->custom_fields['Profile Summary'])) {
-                $extraContext .= "\n- Prospect Background: " . $contact->custom_fields['Profile Summary'];
-            }
-            if (!empty($contact->custom_fields['Company Keywords'])) {
-                $extraContext .= "\n- Focus Areas & Keywords: " . (is_array($contact->custom_fields['Company Keywords']) ? implode(', ', $contact->custom_fields['Company Keywords']) : $contact->custom_fields['Company Keywords']);
-            }
+        $nameParts = preg_split('/\s+/', trim($contact->name ?? ''));
+        $firstName = !empty($nameParts[0]) ? $nameParts[0] : 'there';
+        $jobTitle = $contact->job_title ?: 'Business Leader';
+        $companyName = $contact->company ?: 'your company';
+        $industry = $contact->business_type ?: 'Commercial Enterprise';
+
+        $companyDesc = $contact->business_description ?: ($contact->company . ' operating within the ' . ($contact->business_type ?: 'commercial') . ' market.');
+        if (!empty($contact->custom_fields['Profile Summary'])) {
+            $companyDesc .= ' ' . $contact->custom_fields['Profile Summary'];
+        }
+        if (!empty($contact->website)) {
+            $companyDesc .= ' (Website: ' . $contact->website . ')';
         }
 
-        $userPrompt = "PROSPECT DOSSIER:\n"
-            . "- Full Name: " . ($contact->name ?: 'Business Leader') . "\n"
-            . "- Job Title / Executive Role: " . $role . "\n"
-            . "- Email Address: " . $contact->email . "\n"
-            . "- Company Name: " . ($contact->company ?: 'Your Organization') . "\n"
-            . "- Website URL: " . ($contact->website ?: 'N/A') . "\n"
-            . ($location ? "- Location: " . $location . "\n" : "")
-            . "- Industry / Business Type: " . ($contact->business_type ?: 'Commercial Enterprise') . "\n"
-            . "- Business Description / Notes: " . ($contact->business_description ?: ($contact->company . ' operating within the ' . ($contact->business_type ?: 'commercial') . ' market.'))
-            . $extraContext . "\n\n"
-            . "CAMPAIGN INSTRUCTIONS:\n"
-            . "- Topic / Subject: " . $campaignTopic . "\n"
-            . "- Communication Goal & Offer Details: " . $campaignDesc . "\n\n"
-            . "Generate the custom, non-generic JSON object for this prospect now.";
+        $userPrompt = <<<EOT
+Write a personalized cold email using these prospect details:
+- First Name: {$firstName}
+- Job Title: {$jobTitle}
+- Company Name: {$companyName}
+- Industry: {$industry}
+- Company Description / Website Notes: {$companyDesc}
+
+Structure the body as follows:
+1. Greeting ("Hi {$firstName},")
+2. A 1–2 sentence opening connecting {$companyName}'s specific operations (based on the description above) to the most relevant cybersecurity and regulatory risks in their sector.
+3. A brief, punchy mention of how TheNexteck helps UK businesses via End-to-End System Audits and NCSC Cyber Essentials Certification (using 2 short bullet points).
+4. A low-friction closing inviting a brief 10-minute introductory chat next week, offering to send a 1-page overview first if helpful.
+5. The exact signature specified in your instructions.
+EOT;
 
         try {
             $response = Http::withHeaders([
@@ -208,10 +201,15 @@ EOT;
 
                 $this->recordUsage($usage);
 
-                $subject = $contentJson['subject'] ?? ($campaignTopic . ' for ' . ($contact->company ?: $contact->name));
-                $bodyHtml = $contentJson['body_html'] ?? '<p>' . nl2br(e($contentJson['body_text'] ?? '')) . '</p>';
-                $bodyText = $contentJson['body_text'] ?? strip_tags($bodyHtml);
-                $rationale = $contentJson['ai_rationale'] ?? ("Tailored for " . ($contact->company ?: 'enterprise') . " within " . ($contact->business_type ?: 'their industry'));
+                $subject = $contentJson['subject'] ?? ('Prioritizing Cyber Security Resilience for ' . $companyName);
+                $rawBody = $contentJson['body'] ?? $contentJson['body_html'] ?? $contentJson['body_text'] ?? '';
+
+                // Format HTML preserving line breaks and clean paragraph layout
+                $bodyHtml = '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1e293b;">'
+                    . nl2br(e($rawBody))
+                    . '</div>';
+                $bodyText = $rawBody;
+                $rationale = "Locally tailored around {$companyName}'s {$industry} operations focusing on NCSC Cyber Essentials and system resilience.";
 
                 return [
                     'subject' => $subject,
@@ -241,44 +239,40 @@ EOT;
      */
     protected function generatePersonalizedFallbackDraft(MarketingContact $contact, MarketingCampaign $campaign): array
     {
-        $name = $contact->name ?: 'there';
-        $company = $contact->company ?: 'your team';
+        $nameParts = preg_split('/\s+/', trim($contact->name ?? ''));
+        $firstName = !empty($nameParts[0]) ? $nameParts[0] : 'there';
+        $company = $contact->company ?: 'your company';
         $industry = $contact->business_type ?: 'your sector';
-        $topic = $campaign->subject ?: ($campaign->purpose ?: 'Business Introduction');
-        $desc = $campaign->description ?: ($campaign->product_service_details ?: 'explore high-impact collaboration');
 
-        $industrySpecificFocus = match(strtolower($industry)) {
-            'technology', 'saas', 'software' => 'modernizing cloud software, optimizing engineering throughput, and tightening infrastructure security',
-            'mining', 'resources' => 'strengthening resource logistics, operational safety protocols, and cross-border distribution efficiency',
-            'maritime', 'transportation', 'logistics' => 'optimizing supply chain visibility, maritime regulatory reporting, and freight dispatch timelines',
-            'retail', 'ecommerce' => 'scaling customer lifetime value, reducing checkout drop-offs, and optimizing real-time order processing',
-            default => 'driving operational efficiency, reducing systemic overhead, and unlocking sustainable commercial growth'
+        $industryRiskClause = match(strtolower($industry)) {
+            'maritime', 'transportation', 'logistics' => "As {$company} continues connecting logistics and vessel data systems, securing your operational technology (OT) and digital manifest data against supply chain disruption is critical.",
+            'insurance', 'fintech', 'finance', 'financial services' => "With {$company} handling critical financial records and transactions, safeguarding client data integrity and maintaining FCA and UK GDPR compliance trust is essential.",
+            'legal', 'accounting', 'consulting', 'it', 'software' => "For a firm like {$company}, safeguarding confidential client data from ransomware and proving security standards via NCSC Cyber Essentials is paramount.",
+            default => "As {$company} expands its operations in the {$industry} market, maintaining robust cybersecurity hygiene and preventing ransomware disruptions is vital to protecting partner trust."
         };
 
-        $subject = "Collaborating with {$company} on {$industry} efficiency";
+        $subject = "Prioritizing Cyber Security Resilience for {$company}";
 
-        $cleanDesc = trim($desc);
-        if (preg_match('/^(at\s+)?thenexteck/i', $cleanDesc)) {
-            $valueSentence = rtrim($cleanDesc, '.');
-        } else {
-            $valueSentence = "At TheNexteck, we partner with forward-thinking organizations to " . lcfirst(rtrim($cleanDesc, '.'));
-        }
+        $rawBody = "Hi {$firstName},\n\n"
+            . "{$industryRiskClause}\n\n"
+            . "At TheNexteck, we help UK businesses strengthen their operational security through:\n"
+            . "• End-to-End System Audits (technical and operational vulnerability assessments)\n"
+            . "• Government-Backed NCSC Cyber Essentials Certification\n\n"
+            . "Would you be open to a brief 10-minute introductory conversation next week? I would be happy to share a 1-page overview first if that is helpful.\n\n"
+            . "Best regards,\n\n"
+            . "Mohammed Nasar\n"
+            . "TheNexteck | www.thenexteck.com\n"
+            . "07879 175585";
 
-        $roleClause = $contact->job_title ? "Given your role as {$contact->job_title} at {$company}" : "Given your role at {$company}";
-
-        $bodyHtml = "<p>Hi {$name},</p>"
-            . "<p>I've been closely following {$company}'s presence in the {$industry} market and wanted to connect specifically regarding {$industrySpecificFocus}.</p>"
-            . "<p>{$valueSentence}.</p>"
-            . "<p>{$roleClause}, would you be open to a brief 10-minute introductory conversation next Tuesday to explore whether this could create meaningful value for your team?</p>"
-            . "<p>Best regards,<br><strong>Strategic Growth Team</strong><br>TheNexteck</p>";
-
-        $bodyText = strip_tags($bodyHtml);
+        $bodyHtml = '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1e293b;">'
+            . nl2br(e($rawBody))
+            . '</div>';
 
         return [
             'subject' => $subject,
             'body_html' => $bodyHtml,
-            'body_text' => $bodyText,
-            'ai_rationale' => "Locally tailored around {$company}'s {$industry} operations with focus on {$industrySpecificFocus}.",
+            'body_text' => $rawBody,
+            'ai_rationale' => "Tailored around {$company}'s {$industry} sector risks and NCSC Cyber Essentials compliance.",
             'metadata' => [
                 'model' => 'fallback-personalized-local',
                 'prompt_tokens' => 0,
