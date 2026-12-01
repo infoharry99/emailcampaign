@@ -397,4 +397,99 @@ class AiPersonalizedCampaignTest extends TestCase
         $this->assertEquals('sent', $email1->fresh()->status);
         $this->assertEquals('sent', $email2->fresh()->status);
     }
+
+    public function test_day3_and_day7_followups_can_be_configured_generated_and_dispatched_on_completed_campaign()
+    {
+        $list = MarketingContactList::create(['name' => 'Followup List']);
+
+        $contact = MarketingContact::create([
+            'name' => 'Peter Grant',
+            'email' => 'peter@pooleprocess.co.uk',
+            'company' => 'Poole Process Equipment Ltd',
+            'business_type' => 'Engineering',
+            'business_description' => 'Precision process equipment supplier for UK oil and gas operators.',
+            'consent_status' => 'granted',
+            'subscription_status' => 'subscribed',
+            'verification_status' => 'valid',
+            'unsubscribe_token' => 'tok-peter-1',
+        ]);
+
+        $list->contacts()->attach($contact->id);
+
+        // Existing completed campaign without followups enabled yet
+        $campaign = MarketingCampaign::create([
+            'name' => 'Completed Outreach',
+            'campaign_type' => 'ai_personalized',
+            'subject' => 'Cyber Security Resilience',
+            'description' => 'NCSC Cyber Essentials & Audits',
+            'contact_list_ids' => [$list->id],
+            'status' => 'completed',
+            'followup_day3_enabled' => false,
+            'followup_day7_enabled' => false,
+        ]);
+
+        MarketingEmail::create([
+            'campaign_id' => $campaign->id,
+            'contact_id' => $contact->id,
+            'sequence_step' => 0,
+            'recipient_email' => $contact->email,
+            'recipient_name' => $contact->name,
+            'subject' => 'Prioritizing Cyber Security Resilience for Poole Process Equipment',
+            'body_html' => '<p>Initial email</p>',
+            'status' => 'sent',
+            'sent_at' => now()->subDays(4),
+            'is_approved' => true,
+            'generated_at' => now()->subDays(4),
+        ]);
+
+        // 1. Enable Day 3 & Day 7 on completed campaign
+        $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.followup-settings', $campaign), [
+            'followup_day3_enabled' => 1,
+            'followup_day7_enabled' => 1,
+        ])->assertSessionHas('success');
+
+        $campaign->refresh();
+        $this->assertTrue($campaign->followup_day3_enabled);
+        $this->assertTrue($campaign->followup_day7_enabled);
+
+        // 2. Generate Day 3 due emails (4 days have passed >= 3)
+        $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.followup-generate', $campaign), [
+            'step' => 3,
+        ])->assertSessionHas('success');
+
+        $day3Email = MarketingEmail::where('campaign_id', $campaign->id)
+            ->where('contact_id', $contact->id)
+            ->where('sequence_step', 3)
+            ->first();
+
+        $this->assertNotNull($day3Email);
+        $this->assertStringContainsString('Poole Process Equipment', $day3Email->body_text);
+        $this->assertStringNotContainsString('Poole Process Equipment Ltd', $day3Email->body_text);
+        $this->assertStringContainsString('https://appointment.nexteck.uk/', $day3Email->body_text);
+
+        // 3. Dispatch Day 3 batch
+        $this->actingAs($this->user)->postJson(route('admin.marketing.ai-campaigns.dispatch-batch', $campaign), [
+            'sequence_step' => 3,
+        ])->assertOk()->assertJson([
+            'success' => true,
+            'batch_sent' => 1,
+            'remaining_count' => 0,
+        ]);
+
+        $this->assertEquals('sent', $day3Email->fresh()->status);
+
+        // 4. Generate Day 7 early with ignore_delay = 1
+        $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.followup-generate', $campaign), [
+            'step' => 7,
+            'ignore_delay' => 1,
+        ])->assertSessionHas('success');
+
+        $day7Email = MarketingEmail::where('campaign_id', $campaign->id)
+            ->where('contact_id', $contact->id)
+            ->where('sequence_step', 7)
+            ->first();
+
+        $this->assertNotNull($day7Email);
+        $this->assertStringContainsString('https://appointment.nexteck.uk/', $day7Email->body_text);
+    }
 }

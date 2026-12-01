@@ -236,6 +236,132 @@
     </div>
 </div>
 
+<!-- Follow-Up Sequences (Day 3 & Day 7) - Available on Draft, Running & Completed Campaigns -->
+<div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #0284c7 !important;">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">
+                <i class="fa-solid fa-paper-plane text-primary me-2"></i>
+                Automated Follow-Up Sequences (Day 3 &amp; Day 7)
+            </h6>
+            <small class="text-muted">Configure or trigger AI-personalized follow-ups on any draft, running, or completed campaign. Unsubscribed/bounced contacts are automatically skipped.</small>
+        </div>
+        <form method="POST" action="{{ route('admin.marketing.ai-campaigns.followup-settings', $campaign) }}" class="d-flex align-items-center gap-3 flex-wrap">
+            @csrf
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="toggle_day3" name="followup_day3_enabled" value="1" {{ $campaign->followup_day3_enabled ? 'checked' : '' }}>
+                <label class="form-check-label small fw-semibold" for="toggle_day3">Day 3 Follow-Up</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="toggle_day7" name="followup_day7_enabled" value="1" {{ $campaign->followup_day7_enabled ? 'checked' : '' }}>
+                <label class="form-check-label small fw-semibold" for="toggle_day7">Day 7 Final</label>
+            </div>
+            <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 6px;">Save Settings</button>
+        </form>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <!-- Day 3 Panel -->
+            <div class="col-md-6">
+                <div class="p-3 rounded border bg-light h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-dark"><i class="fa-solid fa-clock-rotate-left text-info me-1"></i> Day 3 Follow-Up</span>
+                            <span class="badge {{ $campaign->followup_day3_enabled ? 'bg-success' : 'bg-secondary' }}">
+                                {{ $campaign->followup_day3_enabled ? 'Enabled' : 'Disabled' }}
+                            </span>
+                        </div>
+                        <div class="small text-muted mb-3">
+                            Day 0 Sent: <strong>{{ number_format($day0SentCount) }}</strong> &bull;
+                            Due (3+ days): <strong class="text-primary">{{ number_format($day3DueCount) }}</strong> &bull;
+                            Generated: <strong>{{ number_format($day3GeneratedCount) }}</strong> &bull;
+                            Sent: <strong class="text-success">{{ number_format($day3SentCount) }}</strong>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if($day3DueCount > 0)
+                            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.followup-generate', $campaign) }}" onsubmit="const b = this.querySelector('button'); if(b){ b.disabled=true; b.innerHTML='<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Generating Day 3...'; }">
+                                @csrf
+                                <input type="hidden" name="step" value="3">
+                                <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate Due ({{ $day3DueCount }})
+                                </button>
+                            </form>
+                        @endif
+                        @if($day3EligibleTotal > 0)
+                            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.followup-generate', $campaign) }}" onsubmit="const b = this.querySelector('button'); if(b){ b.disabled=true; b.innerHTML='<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Generating...'; }">
+                                @csrf
+                                <input type="hidden" name="step" value="3">
+                                <input type="hidden" name="ignore_delay" value="1">
+                                <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold" title="Prepare Day 3 emails immediately for all leads who received Day 0">
+                                    <i class="fa-solid fa-bolt me-1"></i> Generate All Sent ({{ $day3EligibleTotal }})
+                                </button>
+                            </form>
+                        @endif
+                        @if($day3RemainingCount > 0)
+                            <button type="button" onclick="startBatchDispatch(false, 3)" class="btn btn-sm btn-success fw-bold">
+                                <i class="fa-solid fa-paper-plane me-1"></i> Send Day 3 Batch ({{ $day3RemainingCount }})
+                            </button>
+                        @endif
+                        @if($day0SentCount === 0)
+                            <span class="small text-muted fst-italic">Send Initial (Day 0) emails first to unlock Day 3 follow-ups.</span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <!-- Day 7 Panel -->
+            <div class="col-md-6">
+                <div class="p-3 rounded border bg-light h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-dark"><i class="fa-solid fa-flag-checkered text-warning me-1"></i> Day 7 Final Follow-Up</span>
+                            <span class="badge {{ $campaign->followup_day7_enabled ? 'bg-success' : 'bg-secondary' }}">
+                                {{ $campaign->followup_day7_enabled ? 'Enabled' : 'Disabled' }}
+                            </span>
+                        </div>
+                        <div class="small text-muted mb-3">
+                            Day 0 Sent: <strong>{{ number_format($day0SentCount) }}</strong> &bull;
+                            Due (7+ days): <strong class="text-primary">{{ number_format($day7DueCount) }}</strong> &bull;
+                            Generated: <strong>{{ number_format($day7GeneratedCount) }}</strong> &bull;
+                            Sent: <strong class="text-success">{{ number_format($day7SentCount) }}</strong>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if($day7DueCount > 0)
+                            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.followup-generate', $campaign) }}" onsubmit="const b = this.querySelector('button'); if(b){ b.disabled=true; b.innerHTML='<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Generating Day 7...'; }">
+                                @csrf
+                                <input type="hidden" name="step" value="7">
+                                <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate Due ({{ $day7DueCount }})
+                                </button>
+                            </form>
+                        @endif
+                        @if($day7EligibleTotal > 0)
+                            <form method="POST" action="{{ route('admin.marketing.ai-campaigns.followup-generate', $campaign) }}" onsubmit="const b = this.querySelector('button'); if(b){ b.disabled=true; b.innerHTML='<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Generating...'; }">
+                                @csrf
+                                <input type="hidden" name="step" value="7">
+                                <input type="hidden" name="ignore_delay" value="1">
+                                <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold" title="Prepare Day 7 emails immediately for all leads who received Day 0">
+                                    <i class="fa-solid fa-bolt me-1"></i> Generate All Sent ({{ $day7EligibleTotal }})
+                                </button>
+                            </form>
+                        @endif
+                        @if($day7RemainingCount > 0)
+                            <button type="button" onclick="startBatchDispatch(false, 7)" class="btn btn-sm btn-success fw-bold">
+                                <i class="fa-solid fa-paper-plane me-1"></i> Send Day 7 Batch ({{ $day7RemainingCount }})
+                            </button>
+                        @endif
+                        @if($day0SentCount === 0)
+                            <span class="small text-muted fst-italic">Send Initial (Day 0) emails first to unlock Day 7 follow-ups.</span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Filter & Search Bar -->
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body p-3">
@@ -256,6 +382,16 @@
                 </a>
                 <a href="{{ route('admin.marketing.ai-campaigns.show', [$campaign, 'status' => 'failed', 'search' => $search]) }}" class="btn btn-sm {{ $statusFilter === 'failed' ? 'btn-danger' : 'btn-light border' }}">
                     Failed ({{ $campaign->failed_count + $campaign->bounced_count }})
+                </a>
+                <span class="vr mx-1"></span>
+                <a href="{{ route('admin.marketing.ai-campaigns.show', [$campaign, 'step' => 0, 'search' => $search]) }}" class="btn btn-sm {{ $stepFilter === '0' ? 'btn-dark' : 'btn-light border' }}">
+                    Day 0
+                </a>
+                <a href="{{ route('admin.marketing.ai-campaigns.show', [$campaign, 'step' => 3, 'search' => $search]) }}" class="btn btn-sm {{ $stepFilter === '3' ? 'btn-dark' : 'btn-light border' }}">
+                    Day 3 ({{ $day3GeneratedCount }})
+                </a>
+                <a href="{{ route('admin.marketing.ai-campaigns.show', [$campaign, 'step' => 7, 'search' => $search]) }}" class="btn btn-sm {{ $stepFilter === '7' ? 'btn-dark' : 'btn-light border' }}">
+                    Day 7 ({{ $day7GeneratedCount }})
                 </a>
             </div>
 
@@ -337,6 +473,13 @@
                         <!-- 2. AI Generated Email Subject & Content -->
                         <td>
                             <div class="fw-semibold text-dark mb-1">
+                                @if($email->sequence_step === 3)
+                                    <span class="badge bg-info text-white me-1" style="font-size: 0.68rem;">Day 3</span>
+                                @elseif($email->sequence_step === 7)
+                                    <span class="badge bg-warning text-dark me-1" style="font-size: 0.68rem;">Day 7</span>
+                                @else
+                                    <span class="badge bg-light text-secondary border me-1" style="font-size: 0.68rem;">Day 0</span>
+                                @endif
                                 <i class="fa-regular fa-envelope me-1 text-primary"></i>
                                 {{ $email->subject }}
                             </div>
@@ -598,7 +741,7 @@
 let batchRunning = false;
 let batchStopRequested = false;
 
-async function startBatchDispatch(includeFailed = false) {
+async function startBatchDispatch(includeFailed = false, sequenceStep = null) {
     if (batchRunning) return;
     batchRunning = true;
     batchStopRequested = false;
@@ -643,7 +786,8 @@ async function startBatchDispatch(includeFailed = false) {
                 },
                 body: JSON.stringify({
                     batch_size: 15,
-                    include_failed: includeFailed
+                    include_failed: includeFailed,
+                    sequence_step: sequenceStep
                 })
             });
 

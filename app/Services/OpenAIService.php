@@ -376,6 +376,261 @@ EOT;
     }
 
     /**
+     * Generate Day 3 or Day 7 follow-up personalized cold email.
+     */
+    public function generateFollowUpEmail(MarketingContact $contact, MarketingCampaign $campaign, int $step = 3, ?string $previousSubject = null): array
+    {
+        if (empty($this->apiKey)) {
+            return $this->generateFollowUpFallbackDraft($contact, $campaign, $step, $previousSubject);
+        }
+
+        $nameParts = preg_split('/\s+/', trim($contact->name ?? ''));
+        $firstName = !empty($nameParts[0]) ? $nameParts[0] : 'there';
+        $jobTitle = $contact->job_title ?: 'Business Leader';
+
+        $rawCompany = $contact->company ?: 'your company';
+        $cleanCompanyName = preg_replace('/\b(ltd|limited|llp|plc|inc|corp|corporation)\b\.?/i', '', $rawCompany);
+        $cleanCompanyName = trim(rtrim(trim($cleanCompanyName), ','));
+        if (empty($cleanCompanyName)) {
+            $cleanCompanyName = $rawCompany;
+        }
+
+        $industry = $contact->business_type ?: 'Commercial Enterprise';
+        $companyDesc = $contact->business_description ?: ($cleanCompanyName . ' operating within the ' . ($contact->business_type ?: 'commercial') . ' market.');
+        if (!empty($contact->custom_fields['Profile Summary'])) {
+            $companyDesc .= ' ' . $contact->custom_fields['Profile Summary'];
+        }
+        if (!empty($contact->website)) {
+            $companyDesc .= ' (Website: ' . $contact->website . ')';
+        }
+        $prevSubj = $previousSubject ?: ($campaign->subject ?: "Cyber Security Resilience for {$cleanCompanyName}");
+
+        if ($step === 7) {
+            $systemPrompt = <<<EOT
+You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
+
+Your task is to write a brief, respectful Day 7 final follow-up ("breakup" / close-the-loop) email for a UK business leader regarding End-to-End System Audits and Government-Backed NCSC Cyber Essentials Certification.
+
+STRICT OUTPUT & STYLE RULES:
+- Output ONLY valid JSON with two keys: "subject" and "body".
+- Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
+- Length: Keep the email body strictly between 40 and 65 words. Concise, polite, and zero-pressure.
+- Tone: Respectful, understated, peer-to-peer British English. Leave the door open gracefully without chasing.
+- Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc", "Corp") when writing {{company_name}}.
+- Lowercase Sector Labels: Always write sector names in natural lowercase mid-sentence.
+- Consistency: Scan {{company_description}} FIRST, then {{industry}}, so the sector context stays consistent with earlier touches.
+- No Word Repetition: Never repeat the same noun or verb across consecutive sentences.
+- BANNED PHRASES: "Final reminder", "Last chance", "Just bumping this", "In today's digital landscape", "cybersecurity hygiene", "introductory conversation", or "delve".
+- Deliverability Rule: NEVER attach files or say "Please find attached".
+- Closing & Booking Link: Keep it light—let them know you will step back for now, invite them to reach out whenever audits or NCSC Cyber Essentials become a priority for {{company_name}}, and keep https://appointment.nexteck.uk/ available if useful later.
+- Address the recipient by their first name only (e.g., "Hi Peter,").
+- Sign off strictly as:
+Best regards,
+
+Mohammed Nasar
+TheNexteck | www.thenexteck.com
+07879 175585
+EOT;
+
+            $userPrompt = <<<EOT
+Write a Day 7 closing follow-up email using these prospect details:
+- First Name: {$firstName}
+- Job Title: {$jobTitle}
+- Company Name: {$cleanCompanyName}
+- Industry: {$industry}
+- Company Description / Website Notes: {$companyDesc}
+- Previous Subject Line (if available): {$prevSubj}
+
+Structure the body cleanly as follows:
+1. Greeting ("Hi {$firstName},")
+2. One polite sentence saying you will not keep crowding their inbox, while noting TheNexteck supports UK [exact lowercase sector] firms with system audits and 1–2 week NCSC Cyber Essentials certification whenever needed.
+3. One short closing line offering https://appointment.nexteck.uk/ if a 10-minute chat makes sense down the line.
+4. The exact signature specified in your instructions.
+EOT;
+        } else {
+            $systemPrompt = <<<EOT
+You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
+
+Your task is to write a short, natural Day 3 follow-up email to a UK business leader after an initial cold email about End-to-End System Audits and Government-Backed NCSC Cyber Essentials Certification (typically completed end-to-end within 1–2 weeks without slowing down daily work).
+
+STRICT OUTPUT & STYLE RULES:
+- Output ONLY valid JSON with two keys: "subject" and "body".
+- Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
+- Length: Keep the email body strictly between 45 and 75 words. Short, crisp, and effortless to read on mobile.
+- Tone: Warm, calm, peer-to-peer British English. Never pushy, guilt-tripping, or salesy.
+- Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc", "Corp") when writing {{company_name}} so it sounds naturally hand-typed.
+- Lowercase Sector Labels: Always write sector names in natural lowercase mid-sentence (e.g., "UK engineering and process equipment suppliers", "UK insurance and InsurTech firms").
+- Consistency: Scan {{company_description}} FIRST, then {{industry}}, and keep the exact same specific sector and core driver (e.g., tender readiness/production uptime for engineering & energy; partner security checks/UK GDPR/FCA for finance & InsurTech) used in the initial outreach.
+- No Word Repetition: Never repeat the same noun or verb across consecutive sentences.
+- BANNED PHRASES: "Just circling back", "Touching base", "Per my last email", "In today's digital landscape", "cybersecurity hygiene", "introductory conversation", or "delve".
+- Deliverability Rule: NEVER attach files or say "Please find attached".
+- Closing & Booking Link: Ask a brief, low-friction permission question to send the quick 1-page overview for their sector, and include https://appointment.nexteck.uk/ as a direct 10-minute booking option if easier.
+- Address the recipient by their first name only (e.g., "Hi Peter,").
+- Sign off strictly as:
+Best regards,
+
+Mohammed Nasar
+TheNexteck | www.thenexteck.com
+07879 175585
+EOT;
+
+            $userPrompt = <<<EOT
+Write a Day 3 follow-up cold email using these prospect details:
+- First Name: {$firstName}
+- Job Title: {$jobTitle}
+- Company Name: {$cleanCompanyName}
+- Industry: {$industry}
+- Company Description / Website Notes: {$companyDesc}
+- Previous Subject Line (if available): {$prevSubj}
+
+Structure the body cleanly as follows:
+1. Greeting ("Hi {$firstName},")
+2. One brief, polite line noting this is a quick follow-up on keeping {$cleanCompanyName} ahead of sector security/tender/partner requirements without slowing down daily work.
+3. One crisp line asking if they would like the quick 1-page NCSC Cyber Essentials & audit overview for UK [exact lowercase sector], while noting https://appointment.nexteck.uk/ is open if they prefer a 10-minute slot.
+4. The exact signature specified in your instructions.
+EOT;
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $this->apiKey,
+                'Content-Type' => 'application/json',
+            ])->timeout(40)->post('https://api.openai.com/v1/chat/completions', [
+                'model' => $this->model,
+                'messages' => [
+                    ['role' => 'system', 'content' => $systemPrompt],
+                    ['role' => 'user', 'content' => $userPrompt],
+                ],
+                'response_format' => ['type' => 'json_object'],
+                'max_tokens' => $this->maxTokens,
+                'temperature' => $this->temperature,
+            ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $contentJson = json_decode($data['choices'][0]['message']['content'], true);
+                $usage = $data['usage'] ?? [];
+
+                $this->recordUsage($usage);
+
+                $defaultSubject = $step === 7
+                    ? "Closing the loop — {$cleanCompanyName}"
+                    : "Re: {$prevSubj}";
+                $subject = $contentJson['subject'] ?? $defaultSubject;
+                $rawBody = $contentJson['body'] ?? $contentJson['body_html'] ?? $contentJson['body_text'] ?? '';
+
+                $bodyHtml = '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1e293b;">'
+                    . nl2br(e($rawBody))
+                    . '</div>';
+
+                return [
+                    'subject' => $subject,
+                    'body_html' => $bodyHtml,
+                    'body_text' => $rawBody,
+                    'ai_rationale' => "Day {$step} follow-up tailored for {$cleanCompanyName} ({$industry}).",
+                    'metadata' => [
+                        'model' => $this->model,
+                        'sequence_step' => $step,
+                        'prompt_tokens' => $usage['prompt_tokens'] ?? 0,
+                        'completion_tokens' => $usage['completion_tokens'] ?? 0,
+                        'total_tokens' => $usage['total_tokens'] ?? 0,
+                        'estimated_cost_usd' => $this->calculateCost($usage),
+                    ],
+                ];
+            }
+
+            Log::error("OpenAI Day {$step} Follow-Up Failed: " . $response->body());
+            return $this->generateFollowUpFallbackDraft($contact, $campaign, $step, $previousSubject);
+        } catch (Exception $e) {
+            Log::error("OpenAI Day {$step} Follow-Up Exception: " . $e->getMessage());
+            return $this->generateFollowUpFallbackDraft($contact, $campaign, $step, $previousSubject);
+        }
+    }
+
+    /**
+     * Offline / test fallback generator for Day 3 & Day 7 follow-up emails.
+     */
+    protected function generateFollowUpFallbackDraft(MarketingContact $contact, MarketingCampaign $campaign, int $step = 3, ?string $previousSubject = null): array
+    {
+        $nameParts = preg_split('/\s+/', trim($contact->name ?? ''));
+        $firstName = !empty($nameParts[0]) ? $nameParts[0] : 'there';
+
+        $rawCompany = $contact->company ?: 'your company';
+        $company = preg_replace('/\b(ltd|limited|llp|plc|inc|corp|corporation)\b\.?/i', '', $rawCompany);
+        $company = trim(rtrim(trim($company), ','));
+        if (empty($company)) {
+            $company = $rawCompany;
+        }
+
+        $desc = strtolower(($contact->business_description ?? '') . ' ' . json_encode($contact->custom_fields ?? []));
+        $ind = strtolower($contact->business_type ?? '');
+
+        if (str_contains($desc, 'oil') || str_contains($desc, 'gas') || str_contains($desc, 'process equipment') || str_contains($desc, 'engineering') || str_contains($ind, 'engineering') || str_contains($ind, 'manufacturing')) {
+            $sectorLabel = 'UK engineering and process equipment suppliers';
+            $driver = 'tender and production security requirements';
+        } elseif (str_contains($desc, 'maritime') || str_contains($desc, 'shipping') || str_contains($desc, 'vessel') || str_contains($desc, 'port') || str_contains($ind, 'maritime') || str_contains($ind, 'logistics')) {
+            $sectorLabel = 'UK maritime and logistics operators';
+            $driver = 'supply-chain and partner security checks';
+        } elseif (str_contains($desc, 'insurance') || str_contains($desc, 'finance') || str_contains($desc, 'fintech') || str_contains($desc, 'wealth') || str_contains($desc, 'instech') || str_contains($ind, 'insurance') || str_contains($ind, 'finance')) {
+            $sectorLabel = 'UK insurance and InsurTech firms';
+            $driver = 'partner security due diligence and FCA compliance';
+        } elseif (str_contains($desc, 'health') || str_contains($desc, 'care') || str_contains($desc, 'clinic') || str_contains($desc, 'nhs') || str_contains($ind, 'health')) {
+            $sectorLabel = 'UK healthcare and life sciences organisations';
+            $driver = 'patient data and NHS DSP Toolkit standards';
+        } elseif (str_contains($desc, 'construction') || str_contains($desc, 'building') || str_contains($desc, 'contractor') || str_contains($ind, 'construction')) {
+            $sectorLabel = 'UK construction and facilities firms';
+            $driver = 'main-contractor pre-qualification checks';
+        } elseif (str_contains($desc, 'legal') || str_contains($desc, 'law') || str_contains($desc, 'accounting') || str_contains($desc, 'consulting') || str_contains($ind, 'legal') || str_contains($ind, 'accounting')) {
+            $sectorLabel = 'UK professional services firms';
+            $driver = 'client confidentiality and security reviews';
+        } else {
+            $sectorLabel = 'UK businesses in your sector';
+            $driver = 'enterprise security and tender requirements';
+        }
+
+        $prevSubj = $previousSubject ?: ($campaign->subject ?: "Cyber Security Resilience for {$company}");
+
+        if ($step === 7) {
+            $subject = "Stepping back for now — {$company}";
+            $rawBody = "Hi {$firstName},\n\n"
+                . "I will not keep crowding your inbox, though whenever End-to-End System Audits or 1–2 week NCSC Cyber Essentials certification become a priority for {$company}, TheNexteck supports {$sectorLabel} end-to-end.\n\n"
+                . "If a 10-minute chat makes sense down the line, you can always book via https://appointment.nexteck.uk/.\n\n"
+                . "Best regards,\n\n"
+                . "Mohammed Nasar\n"
+                . "TheNexteck | www.thenexteck.com\n"
+                . "07879 175585";
+        } else {
+            $subject = "Re: {$prevSubj}";
+            $rawBody = "Hi {$firstName},\n\n"
+                . "Quick follow-up on keeping {$company} ahead of {$driver} without slowing down daily work.\n\n"
+                . "Would you like me to send our quick 1-page NCSC Cyber Essentials & audit overview for {$sectorLabel}, or feel free to grab a 10-minute slot at https://appointment.nexteck.uk/ if easier.\n\n"
+                . "Best regards,\n\n"
+                . "Mohammed Nasar\n"
+                . "TheNexteck | www.thenexteck.com\n"
+                . "07879 175585";
+        }
+
+        $bodyHtml = '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1e293b;">'
+            . nl2br(e($rawBody))
+            . '</div>';
+
+        return [
+            'subject' => $subject,
+            'body_html' => $bodyHtml,
+            'body_text' => $rawBody,
+            'ai_rationale' => "Day {$step} follow-up tailored for {$company} ({$sectorLabel}).",
+            'metadata' => [
+                'model' => 'fallback-followup-local',
+                'sequence_step' => $step,
+                'prompt_tokens' => 0,
+                'completion_tokens' => 0,
+                'total_tokens' => 0,
+                'estimated_cost_usd' => 0.00,
+            ],
+        ];
+    }
+
+    /**
      * Fallback template generator when OpenAI API is not yet populated or offline
      */
     protected function generateFallbackDraft(MarketingContact $contact, MarketingCampaign $campaign): array

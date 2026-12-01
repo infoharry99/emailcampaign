@@ -24,6 +24,8 @@ class MarketingCampaign extends Model
         'sending_time',
         'scheduled_at',
         'sending_mode',
+        'followup_day3_enabled',
+        'followup_day7_enabled',
         'status',
         'total_recipients',
         'generated_count',
@@ -46,6 +48,8 @@ class MarketingCampaign extends Model
         'completed_at' => 'datetime',
         'attachments' => 'array',
         'contact_list_ids' => 'array',
+        'followup_day3_enabled' => 'boolean',
+        'followup_day7_enabled' => 'boolean',
     ];
 
     public function emails()
@@ -109,12 +113,12 @@ class MarketingCampaign extends Model
             $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST]%');
         });
 
-        $realCount = (clone $realEmails)->count();
+        $realCount = (clone $realEmails)->where('sequence_step', 0)->count();
         $totalRecipients = $realCount > 0 ? max($realCount, $targetCount) : $targetCount;
 
         $this->update([
             'total_recipients' => $totalRecipients,
-            'generated_count' => (clone $realEmails)->whereNotNull('generated_at')->count(),
+            'generated_count' => (clone $realEmails)->where('sequence_step', 0)->whereNotNull('generated_at')->count(),
             'queued_count' => (clone $realEmails)->whereIn('status', ['queued', 'sent', 'delivered'])->count(),
             'sent_count' => (clone $realEmails)->whereIn('status', ['sent', 'delivered', 'opened', 'clicked'])->count(),
             'delivered_count' => (clone $realEmails)->whereIn('status', ['delivered', 'opened', 'clicked'])->count(),

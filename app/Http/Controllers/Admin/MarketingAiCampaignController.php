@@ -77,6 +77,8 @@ class MarketingAiCampaignController extends Controller
             'contact_list_ids' => $listIds,
             'target_criteria' => 'lists:' . implode(',', $listIds),
             'sending_mode' => 'ai',
+            'followup_day3_enabled' => $request->boolean('followup_day3_enabled'),
+            'followup_day7_enabled' => $request->boolean('followup_day7_enabled'),
             'status' => 'draft',
             'attachments' => !empty($attachments) ? $attachments : null,
         ]);
@@ -92,6 +94,7 @@ class MarketingAiCampaignController extends Controller
         $campaign->recalculateStats();
 
         $statusFilter = $request->query('status');
+        $stepFilter = $request->query('step');
         $search = $request->query('search');
 
         // Target contacts query
@@ -99,6 +102,10 @@ class MarketingAiCampaignController extends Controller
 
         // Emails query
         $emailsQuery = $campaign->emails()->with('contact');
+
+        if ($stepFilter !== null && $stepFilter !== '') {
+            $emailsQuery->where('sequence_step', (int) $stepFilter);
+        }
 
         if ($search) {
             $emailsQuery->whereHas('contact', function ($q) use ($search) {
@@ -125,8 +132,8 @@ class MarketingAiCampaignController extends Controller
             $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
         });
         $approvedCount = (clone $realBaseQuery)->where('is_approved', true)->count();
-        $generatedCount = (clone $realBaseQuery)->whereNotNull('generated_at')->count();
-        $remainingCount = (clone $realBaseQuery)->where(function ($q) {
+        $generatedCount = (clone $realBaseQuery)->where('sequence_step', 0)->whereNotNull('generated_at')->count();
+        $remainingCount = (clone $realBaseQuery)->where('sequence_step', 0)->where(function ($q) {
             $q->whereIn('status', ['generated', 'pending'])
               ->orWhere(function ($sq) {
                   $sq->where('status', 'queued')->whereNull('ses_message_id');
@@ -135,7 +142,35 @@ class MarketingAiCampaignController extends Controller
         $failedCount = (clone $realBaseQuery)->where('status', 'failed')->count();
         $targetCount = $targetContacts->count();
 
-        if ($campaign->status === 'running' && $remainingCount === 0 && (clone $realBaseQuery)->count() > 0) {
+        // Day 3 & Day 7 Follow-up Stats
+        $sentDay0Base = (clone $realBaseQuery)->where('sequence_step', 0)->whereIn('status', ['sent', 'delivered', 'opened', 'clicked']);
+        $day0SentCount = (clone $sentDay0Base)->count();
+        $day3ContactIds = (clone $realBaseQuery)->where('sequence_step', 3)->pluck('contact_id')->toArray();
+        $day7ContactIds = (clone $realBaseQuery)->where('sequence_step', 7)->pluck('contact_id')->toArray();
+
+        $day3DueCount = (clone $sentDay0Base)
+            ->where('sent_at', '<=', now()->subDays(3))
+            ->whereNotIn('contact_id', $day3ContactIds)
+            ->count();
+        $day3EligibleTotal = (clone $sentDay0Base)
+            ->whereNotIn('contact_id', $day3ContactIds)
+            ->count();
+        $day3GeneratedCount = (clone $realBaseQuery)->where('sequence_step', 3)->count();
+        $day3SentCount = (clone $realBaseQuery)->where('sequence_step', 3)->whereIn('status', ['sent', 'delivered', 'opened', 'clicked'])->count();
+        $day3RemainingCount = (clone $realBaseQuery)->where('sequence_step', 3)->whereIn('status', ['generated', 'pending', 'queued'])->count();
+
+        $day7DueCount = (clone $sentDay0Base)
+            ->where('sent_at', '<=', now()->subDays(7))
+            ->whereNotIn('contact_id', $day7ContactIds)
+            ->count();
+        $day7EligibleTotal = (clone $sentDay0Base)
+            ->whereNotIn('contact_id', $day7ContactIds)
+            ->count();
+        $day7GeneratedCount = (clone $realBaseQuery)->where('sequence_step', 7)->count();
+        $day7SentCount = (clone $realBaseQuery)->where('sequence_step', 7)->whereIn('status', ['sent', 'delivered', 'opened', 'clicked'])->count();
+        $day7RemainingCount = (clone $realBaseQuery)->where('sequence_step', 7)->whereIn('status', ['generated', 'pending', 'queued'])->count();
+
+        if ($campaign->status === 'running' && $remainingCount === 0 && $day3RemainingCount === 0 && $day7RemainingCount === 0 && (clone $realBaseQuery)->count() > 0) {
             $campaign->update([
                 'status' => 'completed',
                 'completed_at' => $campaign->completed_at ?? now(),
@@ -153,7 +188,19 @@ class MarketingAiCampaignController extends Controller
             'failedCount',
             'targetCount',
             'statusFilter',
-            'search'
+            'stepFilter',
+            'search',
+            'day0SentCount',
+            'day3DueCount',
+            'day3EligibleTotal',
+            'day3GeneratedCount',
+            'day3SentCount',
+            'day3RemainingCount',
+            'day7DueCount',
+            'day7EligibleTotal',
+            'day7GeneratedCount',
+            'day7SentCount',
+            'day7RemainingCount'
         ));
     }
 
@@ -214,6 +261,8 @@ class MarketingAiCampaignController extends Controller
             'product_service_details' => $validated['description'],
             'contact_list_ids' => $listIds,
             'target_criteria' => 'lists:' . implode(',', $listIds),
+            'followup_day3_enabled' => $request->boolean('followup_day3_enabled'),
+            'followup_day7_enabled' => $request->boolean('followup_day7_enabled'),
             'attachments' => !empty($existingAttachments) ? $existingAttachments : null,
         ]);
 
@@ -239,6 +288,7 @@ class MarketingAiCampaignController extends Controller
                 [
                     'campaign_id' => $campaign->id,
                     'contact_id' => $contact->id,
+                    'sequence_step' => 0,
                 ],
                 [
                     'recipient_email' => $contact->email,
@@ -267,10 +317,11 @@ class MarketingAiCampaignController extends Controller
         foreach ($contacts as $contact) {
             $existing = MarketingEmail::where('campaign_id', $campaign->id)
                 ->where('contact_id', $contact->id)
+                ->where('sequence_step', 0)
                 ->first();
 
             // If already sent or delivered, don't overwrite
-            if ($existing && in_array($existing->status, ['sent', 'delivered', 'queued', 'bounced'])) {
+            if ($existing && in_array($existing->status, ['sent', 'delivered', 'opened', 'clicked', 'queued', 'bounced', 'complained', 'suppressed'])) {
                 continue;
             }
 
@@ -285,6 +336,7 @@ class MarketingAiCampaignController extends Controller
                 [
                     'campaign_id' => $campaign->id,
                     'contact_id' => $contact->id,
+                    'sequence_step' => 0,
                 ],
                 [
                     'recipient_email' => $contact->email,
@@ -393,11 +445,21 @@ class MarketingAiCampaignController extends Controller
     {
         $batchSize = max(1, min(25, (int) $request->input('batch_size', 15)));
         $includeFailed = $request->boolean('include_failed', false);
+        $sequenceStep = $request->has('sequence_step') && $request->input('sequence_step') !== '' && $request->input('sequence_step') !== null
+            ? (int) $request->input('sequence_step')
+            : null;
 
         // Auto-approve generated drafts if admin hasn't explicitly approved individual ones yet
-        $approvedCount = $campaign->emails()->where('is_approved', true)->count();
-        if ($approvedCount === 0) {
-            $campaign->emails()->where('status', 'generated')->update(['is_approved' => true]);
+        $approvedQuery = $campaign->emails()->where('is_approved', true);
+        if ($sequenceStep !== null) {
+            $approvedQuery->where('sequence_step', $sequenceStep);
+        }
+        if ($approvedQuery->count() === 0) {
+            $toApprove = $campaign->emails()->where('status', 'generated');
+            if ($sequenceStep !== null) {
+                $toApprove->where('sequence_step', $sequenceStep);
+            }
+            $toApprove->update(['is_approved' => true]);
         }
 
         $campaign->update([
@@ -410,6 +472,7 @@ class MarketingAiCampaignController extends Controller
             ->where(function ($q) {
                 $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
             })
+            ->when($sequenceStep !== null, fn ($q) => $q->where('sequence_step', $sequenceStep))
             ->where('is_approved', true)
             ->whereNotIn('status', ['sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained', 'suppressed'])
             ->where(function ($q) use ($includeFailed) {
@@ -475,6 +538,7 @@ class MarketingAiCampaignController extends Controller
             ->where(function ($q) {
                 $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
             })
+            ->when($sequenceStep !== null, fn ($q) => $q->where('sequence_step', $sequenceStep))
             ->where('is_approved', true)
             ->where(function ($q) use ($includeFailed) {
                 $q->whereIn('status', ['generated', 'pending'])
@@ -523,6 +587,109 @@ class MarketingAiCampaignController extends Controller
             'last_error' => $lastError,
             'fatal_auth_error' => $fatalAuthError,
         ]);
+    }
+
+    /**
+     * Enable or disable Day 3 / Day 7 follow-up sequences on any running or completed campaign.
+     */
+    public function updateFollowupSettings(Request $request, MarketingCampaign $campaign)
+    {
+        $campaign->update([
+            'followup_day3_enabled' => $request->boolean('followup_day3_enabled'),
+            'followup_day7_enabled' => $request->boolean('followup_day7_enabled'),
+        ]);
+
+        return back()->with('success', 'Follow-up sequence settings updated for this campaign.');
+    }
+
+    /**
+     * Generate Day 3 or Day 7 personalized follow-up emails for eligible sent contacts.
+     */
+    public function generateFollowups(Request $request, MarketingCampaign $campaign, OpenAIService $aiService)
+    {
+        $step = (int) $request->input('step', 3);
+        if (!in_array($step, [3, 7], true)) {
+            $step = 3;
+        }
+        $ignoreDelay = $request->boolean('ignore_delay', false);
+
+        // Automatically enable the corresponding follow-up toggle
+        if ($step === 3 && !$campaign->followup_day3_enabled) {
+            $campaign->update(['followup_day3_enabled' => true]);
+        }
+        if ($step === 7 && !$campaign->followup_day7_enabled) {
+            $campaign->update(['followup_day7_enabled' => true]);
+        }
+
+        $alreadyGeneratedContactIds = $campaign->emails()
+            ->where('sequence_step', $step)
+            ->pluck('contact_id')
+            ->toArray();
+
+        $day0Query = $campaign->emails()
+            ->with('contact')
+            ->where('sequence_step', 0)
+            ->whereIn('status', ['sent', 'delivered', 'opened', 'clicked'])
+            ->where(function ($q) {
+                $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
+            })
+            ->whereNotIn('contact_id', $alreadyGeneratedContactIds);
+
+        if (!$ignoreDelay) {
+            $day0Query->where('sent_at', '<=', now()->subDays($step));
+        }
+
+        $day0Emails = $day0Query->get();
+
+        $generated = 0;
+        foreach ($day0Emails as $day0) {
+            $contact = $day0->contact;
+            if (!$contact) {
+                continue;
+            }
+            if ($contact->subscription_status !== 'subscribed' || $contact->consent_status !== 'granted') {
+                continue;
+            }
+            if (\App\Models\MarketingSuppression::isSuppressed($contact->email)) {
+                continue;
+            }
+
+            $draft = $aiService->generateFollowUpEmail($contact, $campaign, $step, $day0->subject);
+
+            MarketingEmail::updateOrCreate(
+                [
+                    'campaign_id' => $campaign->id,
+                    'contact_id' => $contact->id,
+                    'sequence_step' => $step,
+                ],
+                [
+                    'recipient_email' => $contact->email,
+                    'recipient_name' => $contact->name,
+                    'subject' => $draft['subject'],
+                    'body_html' => $draft['body_html'],
+                    'body_text' => $draft['body_text'],
+                    'ai_rationale' => $draft['ai_rationale'] ?? null,
+                    'is_ai_generated' => true,
+                    'status' => 'generated',
+                    'generated_at' => now(),
+                    'ai_metadata' => $draft['metadata'] ?? null,
+                    'is_approved' => true,
+                ]
+            );
+
+            $generated++;
+        }
+
+        $campaign->recalculateStats();
+
+        if ($generated === 0) {
+            $hint = $ignoreDelay
+                ? 'All eligible sent contacts already have this follow-up generated (or are unsubscribed/suppressed).'
+                : "No contacts have reached the {$step}-day mark since their initial email yet. Use 'Generate Now for All Sent Leads' if you want to prepare them early.";
+            return back()->with('warning', $hint);
+        }
+
+        return back()->with('success', "Generated {$generated} Day {$step} personalized follow-up emails! Ready to review and dispatch.");
     }
 
     public function testSend(Request $request, MarketingCampaign $campaign, AwsSesService $sesService, OpenAIService $aiService)

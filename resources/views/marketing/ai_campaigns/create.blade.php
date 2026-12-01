@@ -107,6 +107,28 @@
                     @error('attachments.*') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
+                <!-- 6. Automated Follow-Up Sequence -->
+                <div class="mb-4 p-3 rounded border bg-light">
+                    <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center mb-2">
+                        <span>6. Follow-Up Email Sequence (Day 3 &amp; Day 7)</span>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">AI Follow-Up</span>
+                    </label>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="followup_day3_enabled" name="followup_day3_enabled" value="1" {{ old('followup_day3_enabled', true) ? 'checked' : '' }}>
+                        <label class="form-check-label fw-semibold text-dark" for="followup_day3_enabled">
+                            Enable Day 3 Follow-Up Email
+                        </label>
+                        <div class="form-text mt-0">Short 45–75 word peer-to-peer follow-up 3 days after initial outreach with 1-page overview &amp; booking link.</div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="followup_day7_enabled" name="followup_day7_enabled" value="1" {{ old('followup_day7_enabled', true) ? 'checked' : '' }}>
+                        <label class="form-check-label fw-semibold text-dark" for="followup_day7_enabled">
+                            Enable Day 7 Final Follow-Up ("Close-the-Loop")
+                        </label>
+                        <div class="form-text mt-0">Polite 40–65 word closing note 7 days after initial outreach leaving the door open.</div>
+                    </div>
+                </div>
+
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                     <a href="{{ route('admin.marketing.ai-campaigns.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     <button type="submit" class="btn btn-brand">

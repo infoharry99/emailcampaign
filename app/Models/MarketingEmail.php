@@ -12,6 +12,7 @@ class MarketingEmail extends Model
     protected $fillable = [
         'campaign_id',
         'contact_id',
+        'sequence_step',
         'recipient_email',
         'recipient_name',
         'subject',
@@ -38,6 +39,7 @@ class MarketingEmail extends Model
     ];
 
     protected $casts = [
+        'sequence_step' => 'integer',
         'is_ai_generated' => 'boolean',
         'is_approved' => 'boolean',
         'ai_metadata' => 'array',

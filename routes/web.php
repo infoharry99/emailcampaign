@@ -69,6 +69,8 @@ Route::prefix('admin/marketing')->name('admin.marketing.')->middleware('auth')->
     Route::put('/ai-campaigns/{campaign}/emails/{email}', [MarketingAiCampaignController::class, 'updateEmail'])->name('ai-campaigns.update-email');
     Route::post('/ai-campaigns/{campaign}/start', [MarketingAiCampaignController::class, 'start'])->name('ai-campaigns.start');
     Route::post('/ai-campaigns/{campaign}/dispatch-batch', [MarketingAiCampaignController::class, 'dispatchBatch'])->name('ai-campaigns.dispatch-batch');
+    Route::post('/ai-campaigns/{campaign}/followup-settings', [MarketingAiCampaignController::class, 'updateFollowupSettings'])->name('ai-campaigns.followup-settings');
+    Route::post('/ai-campaigns/{campaign}/followup-generate', [MarketingAiCampaignController::class, 'generateFollowups'])->name('ai-campaigns.followup-generate');
     Route::post('/ai-campaigns/{campaign}/test-send', [MarketingAiCampaignController::class, 'testSend'])->name('ai-campaigns.test-send');
     Route::resource('ai-campaigns', MarketingAiCampaignController::class)->parameters([
         'ai-campaigns' => 'campaign'
