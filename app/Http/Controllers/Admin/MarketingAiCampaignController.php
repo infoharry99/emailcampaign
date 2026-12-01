@@ -428,6 +428,7 @@ class MarketingAiCampaignController extends Controller
         $batchSent = 0;
         $batchFailed = 0;
         $lastError = null;
+        $fatalAuthError = false;
 
         foreach ($batch as $idx => $emailRecord) {
             // Double-check fresh status to guarantee zero duplicate dispatches
@@ -448,6 +449,18 @@ class MarketingAiCampaignController extends Controller
             } else {
                 $batchFailed++;
                 $lastError = $result['error'] ?? $result['reason'] ?? 'Dispatch failed';
+
+                $lowerErr = strtolower((string) $lastError);
+                if (
+                    str_contains($lowerErr, 'signature we calculated does not match')
+                    || str_contains($lowerErr, 'signaturedoesnotmatch')
+                    || str_contains($lowerErr, 'invalidclienttokenid')
+                    || str_contains($lowerErr, 'security token included in the request is invalid')
+                    || str_contains($lowerErr, 'accessdenied')
+                ) {
+                    $fatalAuthError = true;
+                    break;
+                }
             }
 
             if ($idx < $batch->count() - 1) {
@@ -508,6 +521,7 @@ class MarketingAiCampaignController extends Controller
             'bounced_count' => $campaign->bounced_count,
             'campaign_status' => $campaign->status,
             'last_error' => $lastError,
+            'fatal_auth_error' => $fatalAuthError,
         ]);
     }
 

@@ -41,7 +41,11 @@ class MarketingSettingsController extends Controller
         ]);
 
         foreach ($validated as $key => $value) {
-            MarketingSetting::set($key, trim((string) $value));
+            $trimmed = trim((string) $value);
+            if ($key === 'aws_secret_access_key' && ($trimmed === '' || preg_match('/^[•\*]+$/u', $trimmed))) {
+                continue;
+            }
+            MarketingSetting::set($key, $trimmed);
         }
 
         return back()->with('success', 'Amazon SES settings updated successfully.');
@@ -71,7 +75,11 @@ class MarketingSettingsController extends Controller
         ]);
 
         foreach ($validated as $key => $value) {
-            MarketingSetting::set($key, trim((string) $value));
+            $trimmed = trim((string) $value);
+            if ($key === 'openai_api_key' && ($trimmed === '' || preg_match('/^[•\*]+$/u', $trimmed))) {
+                continue;
+            }
+            MarketingSetting::set($key, $trimmed);
         }
 
         return back()->with('success', 'OpenAI API configuration updated successfully.');

@@ -10,10 +10,17 @@
                 <h3 class="fw-bold mb-1"><i class="fa-brands fa-aws text-warning me-2"></i> Amazon SES Settings</h3>
                 <p class="text-muted small mb-0">Configure your AWS SES credentials, verified sending identity and rate limits.</p>
             </div>
-            <span class="badge {{ $sesStats['connected'] ? 'bg-success' : 'bg-warning text-dark' }} p-2">
-                {{ $sesStats['connected'] ? 'Connected' : 'Credentials Needed' }}
+            <span class="badge {{ $sesStats['connected'] ? 'bg-success' : 'bg-danger' }} p-2">
+                {{ $sesStats['connected'] ? 'Connected' : 'Connection Failed / Needed' }}
             </span>
         </div>
+
+        @if(!empty($sesStats['status_message']))
+        <div class="alert {{ $sesStats['connected'] ? 'alert-success' : 'alert-danger' }} mb-3">
+            <i class="fa-solid {{ $sesStats['connected'] ? 'fa-circle-check' : 'fa-circle-exclamation' }} me-2"></i>
+            <strong>{{ $sesStats['status_message'] }}</strong>
+        </div>
+        @endif
 
         <div class="card p-4">
             <form method="POST" action="{{ route('admin.marketing.settings.ses.update') }}">
@@ -27,7 +34,8 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">AWS Secret Access Key</label>
-                        <input type="password" name="aws_secret_access_key" class="form-control" value="{{ $settings['aws_secret_access_key'] ? '••••••••••••••••' : '' }}" placeholder="Enter secret key">
+                        <input type="password" name="aws_secret_access_key" class="form-control" value="" placeholder="{{ !empty($settings['aws_secret_access_key']) ? '•••••••• (Saved — leave blank to keep current)' : 'Enter AWS Secret Access Key' }}" autocomplete="new-password">
+                        <div class="form-text">Leave blank to keep the currently saved secret key. Paste a new key only when updating it.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">AWS Region</label>

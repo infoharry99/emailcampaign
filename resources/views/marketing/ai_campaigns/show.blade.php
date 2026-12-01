@@ -630,6 +630,7 @@ async function startBatchDispatch(includeFailed = false) {
 
     const totalAudience = Math.max(1, {{ (int) $generatedCount }});
     let consecutiveZeroProgress = 0;
+    let haltedOnFatalError = false;
 
     while (!batchStopRequested) {
         try {
@@ -665,8 +666,17 @@ async function startBatchDispatch(includeFailed = false) {
             if (progressBar) progressBar.style.width = pct + '%';
 
             if (data.last_error && errBox) {
-                errBox.textContent = 'Latest SES notice: ' + data.last_error;
+                errBox.innerHTML = '<strong>AWS SES Notice:</strong> ' + data.last_error;
                 errBox.classList.remove('d-none');
+            }
+
+            if (data.fatal_auth_error) {
+                haltedOnFatalError = true;
+                if (errBox) {
+                    errBox.className = 'alert alert-danger py-2 px-3 small mt-2 mb-0';
+                    errBox.innerHTML = '<strong>Paused: AWS Authentication Error</strong> — ' + (data.last_error || 'Invalid credentials or signature.') + ' <a href="{{ route("admin.marketing.settings.ses") }}" class="alert-link text-decoration-underline ms-1">Fix in AWS SES Settings &rarr;</a>';
+                }
+                break;
             }
 
             if (data.batch_processed === 0 || data.remaining_count === 0) {
@@ -683,6 +693,7 @@ async function startBatchDispatch(includeFailed = false) {
                 consecutiveZeroProgress = 0;
             }
         } catch (err) {
+            haltedOnFatalError = true;
             if (errBox) {
                 errBox.textContent = 'Batch paused due to network/server error: ' + err.message + '. Click Resume to continue safely.';
                 errBox.classList.remove('d-none');
@@ -694,8 +705,13 @@ async function startBatchDispatch(includeFailed = false) {
     batchRunning = false;
     if (progressBar) progressBar.classList.remove('progress-bar-animated');
     if (stopBtn) stopBtn.classList.add('d-none');
+    if (startBtn) startBtn.disabled = false;
+    if (retryBtn) retryBtn.disabled = false;
 
-    if (batchStopRequested) {
+    if (haltedOnFatalError) {
+        if (title) title.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-danger me-2"></i> Dispatch Halted — Check AWS SES Credentials';
+        if (bannerBtn) bannerBtn.classList.remove('d-none');
+    } else if (batchStopRequested) {
         if (title) title.innerHTML = '<i class="fa-solid fa-circle-pause text-warning me-2"></i> Batch Dispatch Paused';
         setTimeout(() => window.location.reload(), 800);
     } else {

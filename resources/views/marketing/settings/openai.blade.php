@@ -21,8 +21,8 @@
 
                 <div class="mb-3">
                     <label class="form-label fw-bold">OpenAI Secret API Key</label>
-                    <input type="password" name="openai_api_key" class="form-control" value="{{ $settings['openai_api_key'] ? '••••••••••••••••' : '' }}" placeholder="sk-proj-...">
-                    <div class="form-text">Stored securely in your database/env settings and never exposed to the frontend.</div>
+                    <input type="password" name="openai_api_key" class="form-control" value="" placeholder="{{ !empty($settings['openai_api_key']) ? '•••••••• (Saved — leave blank to keep current)' : 'sk-proj-...' }}" autocomplete="new-password">
+                    <div class="form-text">Leave blank to keep the currently saved API key. Stored securely and never exposed to the frontend.</div>
                 </div>
 
                 <div class="row g-3 mb-4">

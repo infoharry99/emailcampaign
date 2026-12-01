@@ -154,4 +154,34 @@ class MarketingModuleTest extends TestCase
         $response->assertRedirect('/admin/marketing/campaigns');
         $this->assertDatabaseMissing('marketing_campaigns', ['id' => $campaign->id]);
     }
+
+    public function test_updating_ses_and_openai_settings_preserves_masked_secrets()
+    {
+        \App\Models\MarketingSetting::set('aws_access_key_id', 'AKIATEST123');
+        \App\Models\MarketingSetting::set('aws_secret_access_key', 'RealSecretKeyValue123');
+        \App\Models\MarketingSetting::set('openai_api_key', 'sk-real-openai-key');
+
+        // Saving SES settings with blank or masked secret must NOT overwrite real secret
+        $this->actingAs($this->user)->post(route('admin.marketing.settings.ses.update'), [
+            'aws_access_key_id' => 'AKIATEST123',
+            'aws_secret_access_key' => '••••••••••••••••',
+            'aws_region' => 'eu-west-2',
+            'aws_ses_from_address' => 'nasar@thenexteck.com',
+            'aws_ses_from_name' => 'TheNexteck',
+            'aws_ses_sending_rate' => 60,
+            'aws_ses_daily_quota' => 500,
+        ])->assertSessionHas('success');
+
+        $this->assertEquals('RealSecretKeyValue123', \App\Models\MarketingSetting::get('aws_secret_access_key'));
+
+        // Saving OpenAI settings with blank or masked key must NOT overwrite real OpenAI key
+        $this->actingAs($this->user)->post(route('admin.marketing.settings.openai.update'), [
+            'openai_api_key' => '',
+            'openai_model' => 'gpt-4o-mini',
+            'openai_max_tokens' => 450,
+            'openai_temperature' => 0.7,
+        ])->assertSessionHas('success');
+
+        $this->assertEquals('sk-real-openai-key', \App\Models\MarketingSetting::get('openai_api_key'));
+    }
 }

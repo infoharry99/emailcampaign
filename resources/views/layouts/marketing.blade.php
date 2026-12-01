@@ -546,10 +546,10 @@
 
         <div class="header-action-group">
             <!-- Region Badge -->
-            <div class="header-chip-btn">
+            <a href="{{ route('admin.marketing.settings.ses') }}" class="header-chip-btn text-decoration-none">
                 <i class="fa-brands fa-aws text-warning"></i>
-                <span>ap-south-1 (Mumbai)</span>
-            </div>
+                <span>{{ \App\Models\MarketingSetting::get('aws_region', config('services.ses.region', 'ap-south-1')) }}</span>
+            </a>
 
             <!-- Role Selector Pill -->
             <div class="header-chip-btn">
