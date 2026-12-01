@@ -68,14 +68,19 @@
         </form>
         @endif
 
-        <!-- 3. Send Instantly (Live SES) -->
-        <form method="POST" action="{{ route('admin.marketing.ai-campaigns.start', $campaign) }}" onsubmit="const btn = this.querySelector('button[type=submit]'); if(btn) { btn.disabled = true; btn.innerHTML = '<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Dispatching...'; }">
-            @csrf
-            <input type="hidden" name="mode" value="instant">
-            <button type="submit" class="btn btn-success fw-bold shadow-sm" style="border-radius: 8px;" {{ $approvedCount === 0 && $generatedCount === 0 ? 'disabled' : '' }}>
-                <i class="fa-solid fa-bolt me-1"></i> Send Instantly (Live SES)
-            </button>
-        </form>
+        <!-- 3. Live Chunked Batch Dispatch (Zero Timeout) -->
+        @if($remainingCount > 0)
+        <button type="button" id="startBatchDispatchBtn" onclick="startBatchDispatch(false)" class="btn btn-success fw-bold shadow-sm" style="border-radius: 8px;" {{ $approvedCount === 0 && $generatedCount === 0 ? 'disabled' : '' }}>
+            <i class="fa-solid fa-bolt me-1"></i>
+            {{ $campaign->sent_count > 0 ? "Resume & Send Remaining ({$remainingCount})" : "Send Instantly (Live SES)" }}
+        </button>
+        @endif
+
+        @if($failedCount > 0)
+        <button type="button" id="retryFailedDispatchBtn" onclick="startBatchDispatch(true)" class="btn btn-warning text-dark fw-bold shadow-sm" style="border-radius: 8px;">
+            <i class="fa-solid fa-rotate-right me-1"></i> Retry Failed ({{ $failedCount }})
+        </button>
+        @endif
         @endif
 
         <!-- Send Test Email -->
@@ -139,6 +144,51 @@
     </div>
 </div>
 @endif
+
+<!-- Live Batch Dispatch Progress Banner -->
+<div id="batchDispatchPanel" class="card border-0 shadow-sm mb-4 {{ ($campaign->status === 'running' && ($remainingCount > 0 || $failedCount > 0)) ? '' : 'd-none' }}" style="border-left: 4px solid #10b981 !important; background: #f0fdf4;">
+    <div class="card-body py-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div>
+                <h6 class="fw-bold mb-0 text-dark" id="batchStatusTitle">
+                    @if($campaign->status === 'running' && $remainingCount > 0)
+                        <i class="fa-solid fa-circle-pause text-warning me-2"></i> Previous Dispatch Paused Mid-Way ({{ number_format($campaign->sent_count) }} Sent, {{ number_format($remainingCount) }} Remaining)
+                    @elseif($failedCount > 0)
+                        <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i> {{ number_format($failedCount) }} Emails Failed Earlier & Ready to Retry
+                    @else
+                        <i class="fa-solid fa-rocket text-success me-2"></i> Live Batch Dispatch Progress
+                    @endif
+                </h6>
+                <small class="text-muted" id="batchStatusSubtitle">
+                    Sends in safe chunks of 15 emails per step so large lists never time out. Already-sent &amp; opened contacts are automatically skipped.
+                </small>
+            </div>
+            <div class="d-flex gap-2">
+                @if($remainingCount > 0)
+                    <button type="button" id="bannerResumeBtn" onclick="startBatchDispatch(false)" class="btn btn-sm btn-success fw-bold">
+                        <i class="fa-solid fa-play me-1"></i> Resume Remaining ({{ $remainingCount }})
+                    </button>
+                @endif
+                <button type="button" id="stopBatchBtn" onclick="stopBatchDispatch()" class="btn btn-sm btn-outline-danger d-none fw-bold">
+                    <i class="fa-solid fa-stop me-1"></i> Pause Sending
+                </button>
+            </div>
+        </div>
+        @php
+            $initialTotal = max(1, $generatedCount);
+            $initialPct = min(100, round((($campaign->sent_count + $campaign->bounced_count) / $initialTotal) * 100));
+        @endphp
+        <div class="progress" style="height: 10px; border-radius: 99px; background-color: #dcfce7;">
+            <div id="batchProgressBar" class="progress-bar bg-success progress-bar-striped" role="progressbar" style="width: {{ $initialPct }}%"></div>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mt-2">
+            <span>Dispatched: <strong id="liveSentCount">{{ number_format($campaign->sent_count) }}</strong></span>
+            <span>Remaining Queue: <strong id="liveRemainingCount">{{ number_format($remainingCount) }}</strong></span>
+            <span>Failed: <strong id="liveFailedCount" class="{{ $failedCount > 0 ? 'text-danger' : '' }}">{{ number_format($failedCount) }}</strong></span>
+        </div>
+        <div id="batchErrorAlert" class="alert alert-warning py-2 px-3 small mt-2 mb-0 d-none"></div>
+    </div>
+</div>
 
 <!-- KPI Cards -->
 <div class="row g-3 mb-4">
@@ -542,3 +592,125 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+let batchRunning = false;
+let batchStopRequested = false;
+
+async function startBatchDispatch(includeFailed = false) {
+    if (batchRunning) return;
+    batchRunning = true;
+    batchStopRequested = false;
+
+    const panel = document.getElementById('batchDispatchPanel');
+    const title = document.getElementById('batchStatusTitle');
+    const subtitle = document.getElementById('batchStatusSubtitle');
+    const progressBar = document.getElementById('batchProgressBar');
+    const stopBtn = document.getElementById('stopBatchBtn');
+    const startBtn = document.getElementById('startBatchDispatchBtn');
+    const retryBtn = document.getElementById('retryFailedDispatchBtn');
+    const bannerBtn = document.getElementById('bannerResumeBtn');
+    const errBox = document.getElementById('batchErrorAlert');
+
+    if (panel) panel.classList.remove('d-none');
+    if (stopBtn) stopBtn.classList.remove('d-none');
+    if (bannerBtn) bannerBtn.classList.add('d-none');
+    if (startBtn) {
+        startBtn.disabled = true;
+        startBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Dispatching Batch...';
+    }
+    if (retryBtn) {
+        retryBtn.disabled = true;
+    }
+    if (errBox) errBox.classList.add('d-none');
+    if (progressBar) progressBar.classList.add('progress-bar-animated');
+    if (title) title.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-success me-2"></i> Dispatching Emails in Live Batches...';
+    if (subtitle) subtitle.textContent = 'Please keep this tab open while chunks of 15 emails are safely sent via AWS SES.';
+
+    const totalAudience = Math.max(1, {{ (int) $generatedCount }});
+    let consecutiveZeroProgress = 0;
+
+    while (!batchStopRequested) {
+        try {
+            const resp = await fetch("{{ route('admin.marketing.ai-campaigns.dispatch-batch', $campaign) }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    batch_size: 15,
+                    include_failed: includeFailed
+                })
+            });
+
+            if (!resp.ok) {
+                throw new Error('Server returned HTTP ' + resp.status);
+            }
+
+            const data = await resp.json();
+
+            const sentEl = document.getElementById('liveSentCount');
+            const remEl = document.getElementById('liveRemainingCount');
+            const failEl = document.getElementById('liveFailedCount');
+
+            if (sentEl) sentEl.textContent = Number(data.sent_count || 0).toLocaleString();
+            if (remEl) remEl.textContent = Number(data.remaining_count || 0).toLocaleString();
+            if (failEl) failEl.textContent = Number(data.failed_count || 0).toLocaleString();
+
+            const doneCount = (data.sent_count || 0) + (data.bounced_count || 0);
+            const pct = Math.min(100, Math.round((doneCount / totalAudience) * 100));
+            if (progressBar) progressBar.style.width = pct + '%';
+
+            if (data.last_error && errBox) {
+                errBox.textContent = 'Latest SES notice: ' + data.last_error;
+                errBox.classList.remove('d-none');
+            }
+
+            if (data.batch_processed === 0 || data.remaining_count === 0) {
+                break;
+            }
+
+            // Avoid infinite retry loop on permanently failing batches when retrying failed
+            if (includeFailed && data.batch_sent === 0) {
+                consecutiveZeroProgress++;
+                if (consecutiveZeroProgress >= 2) {
+                    break;
+                }
+            } else {
+                consecutiveZeroProgress = 0;
+            }
+        } catch (err) {
+            if (errBox) {
+                errBox.textContent = 'Batch paused due to network/server error: ' + err.message + '. Click Resume to continue safely.';
+                errBox.classList.remove('d-none');
+            }
+            break;
+        }
+    }
+
+    batchRunning = false;
+    if (progressBar) progressBar.classList.remove('progress-bar-animated');
+    if (stopBtn) stopBtn.classList.add('d-none');
+
+    if (batchStopRequested) {
+        if (title) title.innerHTML = '<i class="fa-solid fa-circle-pause text-warning me-2"></i> Batch Dispatch Paused';
+        setTimeout(() => window.location.reload(), 800);
+    } else {
+        if (title) title.innerHTML = '<i class="fa-solid fa-circle-check text-success me-2"></i> Batch Dispatch Complete!';
+        setTimeout(() => window.location.reload(), 1000);
+    }
+}
+
+function stopBatchDispatch() {
+    batchStopRequested = true;
+    const stopBtn = document.getElementById('stopBatchBtn');
+    if (stopBtn) {
+        stopBtn.disabled = true;
+        stopBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Stopping after current chunk...';
+    }
+}
+</script>
+@endpush

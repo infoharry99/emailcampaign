@@ -121,9 +121,26 @@ class MarketingAiCampaignController extends Controller
         $emails = $emailsQuery->latest()->paginate(20)->withQueryString();
 
         $lists = MarketingContactList::whereIn('id', $campaign->contact_list_ids ?? [])->get();
-        $approvedCount = $campaign->emails()->where('is_approved', true)->count();
-        $generatedCount = $campaign->emails()->whereNotNull('generated_at')->count();
+        $realBaseQuery = $campaign->emails()->where(function ($q) {
+            $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
+        });
+        $approvedCount = (clone $realBaseQuery)->where('is_approved', true)->count();
+        $generatedCount = (clone $realBaseQuery)->whereNotNull('generated_at')->count();
+        $remainingCount = (clone $realBaseQuery)->where(function ($q) {
+            $q->whereIn('status', ['generated', 'pending'])
+              ->orWhere(function ($sq) {
+                  $sq->where('status', 'queued')->whereNull('ses_message_id');
+              });
+        })->count();
+        $failedCount = (clone $realBaseQuery)->where('status', 'failed')->count();
         $targetCount = $targetContacts->count();
+
+        if ($campaign->status === 'running' && $remainingCount === 0 && (clone $realBaseQuery)->count() > 0) {
+            $campaign->update([
+                'status' => 'completed',
+                'completed_at' => $campaign->completed_at ?? now(),
+            ]);
+        }
 
         return view('marketing.ai_campaigns.show', compact(
             'campaign',
@@ -132,6 +149,8 @@ class MarketingAiCampaignController extends Controller
             'lists',
             'approvedCount',
             'generatedCount',
+            'remainingCount',
+            'failedCount',
             'targetCount',
             'statusFilter',
             'search'
@@ -365,6 +384,131 @@ class MarketingAiCampaignController extends Controller
 
         ProcessCampaignEmailsJob::dispatch($campaign);
         return back()->with('success', 'Campaign dispatched to queue workers successfully.');
+    }
+
+    /**
+     * Dispatch the next chunk of unsent (or optionally failed) emails via live SES without HTTP timeouts.
+     */
+    public function dispatchBatch(Request $request, MarketingCampaign $campaign, AwsSesService $sesService)
+    {
+        $batchSize = max(1, min(25, (int) $request->input('batch_size', 15)));
+        $includeFailed = $request->boolean('include_failed', false);
+
+        // Auto-approve generated drafts if admin hasn't explicitly approved individual ones yet
+        $approvedCount = $campaign->emails()->where('is_approved', true)->count();
+        if ($approvedCount === 0) {
+            $campaign->emails()->where('status', 'generated')->update(['is_approved' => true]);
+        }
+
+        $campaign->update([
+            'status' => 'running',
+            'started_at' => $campaign->started_at ?? now(),
+        ]);
+
+        $eligibleQuery = $campaign->emails()
+            ->with('contact')
+            ->where(function ($q) {
+                $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
+            })
+            ->where('is_approved', true)
+            ->whereNotIn('status', ['sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained', 'suppressed'])
+            ->where(function ($q) use ($includeFailed) {
+                $q->whereIn('status', ['generated', 'pending'])
+                  ->orWhere(function ($sq) {
+                      $sq->where('status', 'queued')->whereNull('ses_message_id');
+                  });
+                if ($includeFailed) {
+                    $q->orWhere('status', 'failed');
+                }
+            })
+            ->orderBy('id');
+
+        $batch = $eligibleQuery->limit($batchSize)->get();
+
+        $batchSent = 0;
+        $batchFailed = 0;
+        $lastError = null;
+
+        foreach ($batch as $idx => $emailRecord) {
+            // Double-check fresh status to guarantee zero duplicate dispatches
+            $freshEmail = $emailRecord->fresh();
+            if (!$freshEmail || in_array($freshEmail->status, ['sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained', 'suppressed'])) {
+                continue;
+            }
+
+            $freshEmail->update([
+                'status' => 'queued',
+                'queued_at' => $freshEmail->queued_at ?? now(),
+            ]);
+
+            $result = $sesService->sendMarketingEmail($freshEmail);
+
+            if (!empty($result['success'])) {
+                $batchSent++;
+            } else {
+                $batchFailed++;
+                $lastError = $result['error'] ?? $result['reason'] ?? 'Dispatch failed';
+            }
+
+            if ($idx < $batch->count() - 1) {
+                usleep(60_000); // 60ms throttle (~15 emails/sec max, safe for SES & fast for HTTP)
+            }
+        }
+
+        $campaign->recalculateStats();
+        $campaign->refresh();
+
+        $remainingQuery = $campaign->emails()
+            ->where(function ($q) {
+                $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
+            })
+            ->where('is_approved', true)
+            ->where(function ($q) use ($includeFailed) {
+                $q->whereIn('status', ['generated', 'pending'])
+                  ->orWhere(function ($sq) {
+                      $sq->where('status', 'queued')->whereNull('ses_message_id');
+                  });
+                if ($includeFailed) {
+                    $q->orWhere('status', 'failed');
+                }
+            });
+
+        $remainingCount = $remainingQuery->count();
+
+        $totalPendingOrUnsent = $campaign->emails()
+            ->where(function ($q) {
+                $q->whereNull('subject')->orWhere('subject', 'not like', '[TEST%');
+            })
+            ->where(function ($q) {
+                $q->whereIn('status', ['generated', 'pending'])
+                  ->orWhere(function ($sq) {
+                      $sq->where('status', 'queued')->whereNull('ses_message_id');
+                  });
+            })
+            ->count();
+
+        if ($totalPendingOrUnsent === 0 && $campaign->emails()->count() > 0) {
+            $campaign->update([
+                'status' => 'completed',
+                'completed_at' => $campaign->completed_at ?? now(),
+            ]);
+            $campaign->refresh();
+        }
+
+        return response()->json([
+            'success' => true,
+            'batch_processed' => $batch->count(),
+            'batch_sent' => $batchSent,
+            'batch_failed' => $batchFailed,
+            'remaining_count' => $remainingCount,
+            'sent_count' => $campaign->sent_count,
+            'delivered_count' => $campaign->delivered_count,
+            'opened_count' => $campaign->opened_count,
+            'failed_count' => $campaign->failed_count,
+            'bounced_count' => $campaign->bounced_count,
+            'campaign_status' => $campaign->status,
+            'last_error' => $lastError,
+        ]);
     }
 
     public function testSend(Request $request, MarketingCampaign $campaign, AwsSesService $sesService, OpenAIService $aiService)

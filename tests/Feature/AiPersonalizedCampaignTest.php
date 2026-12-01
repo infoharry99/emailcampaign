@@ -288,4 +288,113 @@ class AiPersonalizedCampaignTest extends TestCase
         // Since AWS credentials aren't set in testing, SES mock will mark as sent or failed depending on mock config
         $this->assertContains($email->status, ['sent', 'delivered', 'failed']);
     }
+
+    public function test_chunked_batch_dispatch_skips_opened_and_completes_remaining()
+    {
+        $list = MarketingContactList::create(['name' => 'Batch List']);
+
+        $alreadyOpened = MarketingContact::create([
+            'name' => 'Already Opened',
+            'email' => 'opened@example.com',
+            'consent_status' => 'granted',
+            'subscription_status' => 'subscribed',
+            'verification_status' => 'valid',
+            'unsubscribe_token' => 'tok-1',
+        ]);
+
+        $pending1 = MarketingContact::create([
+            'name' => 'Pending One',
+            'email' => 'pending1@example.com',
+            'consent_status' => 'granted',
+            'subscription_status' => 'subscribed',
+            'verification_status' => 'valid',
+            'unsubscribe_token' => 'tok-2',
+        ]);
+
+        $pending2 = MarketingContact::create([
+            'name' => 'Pending Two',
+            'email' => 'pending2@example.com',
+            'consent_status' => 'granted',
+            'subscription_status' => 'subscribed',
+            'verification_status' => 'valid',
+            'unsubscribe_token' => 'tok-3',
+        ]);
+
+        $list->contacts()->attach([$alreadyOpened->id, $pending1->id, $pending2->id]);
+
+        $campaign = MarketingCampaign::create([
+            'name' => 'Resumable Batch Campaign',
+            'campaign_type' => 'ai_personalized',
+            'subject' => 'Batch Test',
+            'description' => 'Batch Test Description',
+            'contact_list_ids' => [$list->id],
+            'status' => 'running',
+        ]);
+
+        $openedEmail = MarketingEmail::create([
+            'campaign_id' => $campaign->id,
+            'contact_id' => $alreadyOpened->id,
+            'recipient_email' => $alreadyOpened->email,
+            'subject' => 'Already Sent',
+            'body_html' => '<p>Opened</p>',
+            'status' => 'opened',
+            'ses_message_id' => 'orig-ses-1',
+            'is_approved' => true,
+            'generated_at' => now(),
+        ]);
+
+        $email1 = MarketingEmail::create([
+            'campaign_id' => $campaign->id,
+            'contact_id' => $pending1->id,
+            'recipient_email' => $pending1->email,
+            'subject' => 'Pending 1',
+            'body_html' => '<p>Body 1</p>',
+            'status' => 'generated',
+            'is_approved' => true,
+            'generated_at' => now(),
+        ]);
+
+        $email2 = MarketingEmail::create([
+            'campaign_id' => $campaign->id,
+            'contact_id' => $pending2->id,
+            'recipient_email' => $pending2->email,
+            'subject' => 'Pending 2',
+            'body_html' => '<p>Body 2</p>',
+            'status' => 'queued', // stale queued without ses_message_id
+            'is_approved' => true,
+            'generated_at' => now(),
+        ]);
+
+        // First batch of 1
+        $res1 = $this->actingAs($this->user)->postJson(
+            route('admin.marketing.ai-campaigns.dispatch-batch', $campaign),
+            ['batch_size' => 1]
+        );
+        $res1->assertOk()->assertJson([
+            'success' => true,
+            'batch_processed' => 1,
+            'batch_sent' => 1,
+            'remaining_count' => 1,
+            'campaign_status' => 'running',
+        ]);
+
+        // Second batch finishes remaining
+        $res2 = $this->actingAs($this->user)->postJson(
+            route('admin.marketing.ai-campaigns.dispatch-batch', $campaign),
+            ['batch_size' => 15]
+        );
+        $res2->assertOk()->assertJson([
+            'success' => true,
+            'batch_processed' => 1,
+            'batch_sent' => 1,
+            'remaining_count' => 0,
+            'campaign_status' => 'completed',
+        ]);
+
+        // Ensure already-opened email was never touched or re-dispatched
+        $this->assertEquals('opened', $openedEmail->fresh()->status);
+        $this->assertEquals('orig-ses-1', $openedEmail->fresh()->ses_message_id);
+        $this->assertEquals('sent', $email1->fresh()->status);
+        $this->assertEquals('sent', $email2->fresh()->status);
+    }
 }

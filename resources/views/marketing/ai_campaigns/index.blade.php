@@ -100,11 +100,15 @@
                         </span>
                     </td>
                     <td class="fw-bold" style="color: #0f172a;">
-                        {{ number_format($camp->delivered_count) }}
+                        {{ number_format($camp->sent_count) }}
+                        @if($camp->failed_count > 0)
+                            <div><small class="text-danger">{{ number_format($camp->failed_count) }} failed</small></div>
+                        @endif
                     </td>
                     <td>
                         <div>Opens: <span class="fw-bold text-primary">{{ $camp->opened_count }}</span></div>
-                        <small class="text-muted">{{ $camp->delivered_count > 0 ? round(($camp->opened_count / $camp->delivered_count) * 100, 1) : 0 }}% Rate</small>
+                        @php $openDenom = max($camp->delivered_count, $camp->sent_count); @endphp
+                        <small class="text-muted">{{ $openDenom > 0 ? round(($camp->opened_count / $openDenom) * 100, 1) : 0 }}% Rate</small>
                     </td>
                     <td class="text-end text-nowrap">
                         <a href="{{ route('admin.marketing.ai-campaigns.show', $camp) }}" class="btn btn-sm btn-dark" style="border-radius: 6px; padding: 3px 10px; font-size: 0.78rem;">

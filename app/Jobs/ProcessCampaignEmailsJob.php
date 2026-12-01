@@ -87,13 +87,13 @@ class ProcessCampaignEmailsJob implements ShouldQueue
             );
 
             // If the record exists from a previous test send, reset it to pending for the real campaign send
-            if (str_starts_with($emailRecord->subject, '[TEST]')) {
+            if (str_starts_with((string) $emailRecord->subject, '[TEST')) {
                 $emailRecord->update([
                     'status' => 'pending',
                     'body_html' => '',
                     'ses_message_id' => null,
                 ]);
-            } elseif (in_array($emailRecord->status, ['sent', 'delivered', 'queued', 'bounced'])) {
+            } elseif (in_array($emailRecord->status, ['sent', 'delivered', 'opened', 'clicked', 'queued', 'bounced', 'complained', 'suppressed'])) {
                 continue;
             }
 
@@ -147,8 +147,8 @@ class ProcessCampaignEmailsJob implements ShouldQueue
                 SendMarketingEmailJob::dispatchSync($emailRecord);
 
                 if ($secondsPerEmail > 0 && $index < count($contacts) - 1) {
-                    // Micro-throttle in sync mode (capped at 1s to prevent HTTP timeouts)
-                    usleep((int) min(1_000_000, $secondsPerEmail * 1_000_000));
+                    // Micro-throttle in sync mode (capped at 100ms to prevent HTTP timeouts)
+                    usleep((int) min(100_000, $secondsPerEmail * 1_000_000));
                 }
             } else {
                 $delaySeconds = (int) round($index * $secondsPerEmail);
