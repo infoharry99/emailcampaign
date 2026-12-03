@@ -26,6 +26,7 @@ class MarketingCampaign extends Model
         'sending_mode',
         'followup_day3_enabled',
         'followup_day7_enabled',
+        'ai_system_prompt',
         'status',
         'total_recipients',
         'generated_count',

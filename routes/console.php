@@ -32,6 +32,15 @@ Artisan::command('seed:insurance', function () {
     $this->info("Imported {$imported} leads ({$listCount} in list 'Insurance & FinTech Executives (UK)'). Total contacts: {$count}");
 })->purpose('Import Insurance-806 leads with full column retention into Contacts Master and Contact List');
 
+Artisan::command('seed:webdev', function () {
+    $this->info('Importing UK Web Development & Research leads with all column data...');
+    $imported = (new \Database\Seeders\WebDevUkLeadsSeeder())->run();
+    $list = \App\Models\MarketingContactList::where('name', \Database\Seeders\WebDevUkLeadsSeeder::LIST_NAME)->first();
+    $listCount = $list ? $list->contacts()->count() : 0;
+    $count = \App\Models\MarketingContact::count();
+    $this->info("Imported {$imported} leads ({$listCount} in list '" . \Database\Seeders\WebDevUkLeadsSeeder::LIST_NAME . "'). Total contacts: {$count}");
+})->purpose('Import UK Web Development & Research leads into Contacts Master and Contact List');
+
 Artisan::command('marketing:process-followups', function () {
     $aiService = app(\App\Services\OpenAIService::class);
     $sesService = app(\App\Services\AwsSesService::class);

@@ -28,6 +28,7 @@ class SystemUtilityController extends Controller
         'seed:leads' => [],
         'seed:ipluk' => [],
         'seed:insurance' => [],
+        'seed:webdev' => [],
         'db:seed' => ['--force' => true],
     ];
 
@@ -78,6 +79,18 @@ class SystemUtilityController extends Controller
         }
 
         return $this->executeCommand('migrate', ['--force' => true]);
+    }
+
+    /**
+     * Import UK Web Development & Research leads CSV into Contacts Master and Contact List
+     */
+    public function importWebDev(Request $request)
+    {
+        if (!$this->authorizeAccess($request)) {
+            abort(403, 'Unauthorized access. Please login or provide ?key=thenexteck2026');
+        }
+
+        return $this->executeCommand('seed:webdev');
     }
 
     protected function bindWebMiddlewareGroup(): void

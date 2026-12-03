@@ -101,5 +101,6 @@ Route::prefix('admin/marketing')->name('admin.marketing.')->middleware('auth')->
     // 9. System & Database Utilities
     Route::get('/system/migrate', [SystemUtilityController::class, 'migrate'])->name('system.migrate');
     Route::get('/system/routes/{action?}', [SystemUtilityController::class, 'routes'])->name('system.routes');
+    Route::get('/system/import-webdev', [SystemUtilityController::class, 'importWebDev'])->name('system.import-webdev');
     Route::get('/system/artisan/{command}', [SystemUtilityController::class, 'run'])->name('system.artisan');
 });

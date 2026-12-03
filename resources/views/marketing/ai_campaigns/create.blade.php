@@ -129,6 +129,32 @@
                     </div>
                 </div>
 
+                <!-- 7. Custom AI System Prompt (Per-Campaign Persona) -->
+                <div class="mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <label for="ai_system_prompt" class="form-label fw-bold text-dark mb-0">
+                            7. Custom AI System Prompt <span class="badge bg-light text-secondary border ms-1 fw-normal">Optional — Per-Campaign Override</span>
+                        </label>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="applyWebDevPromptPreset()">
+                                <i class="bi bi-code-slash me-1"></i> Load Web Development Prompt
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="resetCyberSecurityPrompt()">
+                                Reset to Cyber Security Default
+                            </button>
+                        </div>
+                    </div>
+                    <textarea name="ai_system_prompt" id="ai_system_prompt" rows="7"
+                              class="form-control font-monospace small @error('ai_system_prompt') is-invalid @enderror"
+                              placeholder="Leave blank to use TheNexteck's default Cyber Security & NCSC Cyber Essentials prompt, or paste a custom System Prompt for this campaign (e.g. Web Development Services).">{{ old('ai_system_prompt') }}</textarea>
+                    @error('ai_system_prompt')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                    <div class="form-text text-muted small mt-1">
+                        Leave blank for default Cyber Security campaigns. Click <strong>Load Web Development Prompt</strong> to auto-fill the Web Development Services System Prompt, Subject, and Offer Details.
+                    </div>
+                </div>
+
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                     <a href="{{ route('admin.marketing.ai-campaigns.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     <button type="submit" class="btn btn-brand">
@@ -139,4 +165,52 @@
         </div>
     </div>
 </div>
+
+<script>
+const WEB_DEV_SYSTEM_PROMPT = `You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK web engineering and digital platform consultancy led by Mohammed Nasar.
+
+Your task is to write a concise, deeply relevant, high-converting cold email to a UK research, higher-education, or business leader introducing TheNexteck's Web Development Services:
+1. Custom Web Applications, Research & Departmental Portals (fast, WCAG-accessible, mobile-first, and easy for internal teams to manage)
+2. Website Modernisation, API Integrations & Reliable UK Support (delivered cleanly without disrupting ongoing work)
+
+STRICT OUTPUT & STYLE RULES:
+- Output ONLY valid JSON with two keys: "subject" and "body".
+- Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
+- Length: Keep the email body between 85 and 120 words.
+- Tone: Direct, plain-spoken, peer-to-peer British English. Write like a real UK web engineering consultant, not a generic agency brochure.
+- Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc", "Corp") when writing the company/institution name so it sounds naturally hand-typed.
+- Lowercase Sector Labels: Always write sector names in natural lowercase mid-sentence (e.g., "UK research laboratories", "UK higher education departments", "UK technology teams").
+- Context Personalization: Read the prospect's Company Description, Website, and Job Title first, and connect TheNexteck's web development work directly to what their team publishes, showcases, or delivers online.
+- No Word Repetition: Never repeat the same noun or verb across consecutive sentences.
+- BANNED PHRASES: "In today's digital landscape", "digital transformation journey", "cutting-edge synergy", "introductory conversation", or "delve".
+- Deliverability Rule: NEVER attach files or say "Please find attached".
+- Closing & Booking Link: End with TWO clean sentences:
+  1) A low-friction question asking permission to send a quick 1-page overview of recent web builds for their exact lowercase sector.
+  2) "Alternatively, you can pick a 10-minute slot directly via https://appointment.nexteck.uk/."
+- Address the recipient by their first name only (e.g., "Hi Fabio,").
+- Sign off strictly as:
+Best regards,
+
+Mohammed Nasar
+TheNexteck | www.thenexteck.com
+07879 175585`;
+
+function applyWebDevPromptPreset() {
+    const promptField = document.getElementById('ai_system_prompt');
+    const subjectField = document.getElementById('subject');
+    const descField = document.getElementById('description');
+    if (promptField) promptField.value = WEB_DEV_SYSTEM_PROMPT;
+    if (subjectField && !subjectField.value.trim()) {
+        subjectField.value = 'Modernising Web & Digital Platforms for {{company}}';
+    }
+    if (descField && !descField.value.trim()) {
+        descField.value = 'Custom Web Applications, Research & Departmental Portals, WCAG Accessibility, Website Modernisation, and API Integrations delivered by TheNexteck (www.thenexteck.com).';
+    }
+}
+
+function resetCyberSecurityPrompt() {
+    const promptField = document.getElementById('ai_system_prompt');
+    if (promptField) promptField.value = '';
+}
+</script>
 @endsection

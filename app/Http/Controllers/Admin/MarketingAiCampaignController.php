@@ -46,6 +46,7 @@ class MarketingAiCampaignController extends Controller
             'contact_list_ids.*' => 'exists:marketing_contact_lists,id',
             'subject' => 'required|string|max:255',
             'description' => 'required|string',
+            'ai_system_prompt' => 'nullable|string',
             'attachments' => 'nullable|array',
             'attachments.*' => 'file|max:20480',
         ]);
@@ -79,6 +80,7 @@ class MarketingAiCampaignController extends Controller
             'sending_mode' => 'ai',
             'followup_day3_enabled' => $request->boolean('followup_day3_enabled'),
             'followup_day7_enabled' => $request->boolean('followup_day7_enabled'),
+            'ai_system_prompt' => filled($validated['ai_system_prompt'] ?? null) ? trim($validated['ai_system_prompt']) : null,
             'status' => 'draft',
             'attachments' => !empty($attachments) ? $attachments : null,
         ]);
@@ -218,6 +220,7 @@ class MarketingAiCampaignController extends Controller
             'contact_list_ids.*' => 'exists:marketing_contact_lists,id',
             'subject' => 'required|string|max:255',
             'description' => 'required|string',
+            'ai_system_prompt' => 'nullable|string',
             'attachments' => 'nullable|array',
             'attachments.*' => 'file|max:20480',
             'remove_attachments' => 'nullable|array',
@@ -263,6 +266,7 @@ class MarketingAiCampaignController extends Controller
             'target_criteria' => 'lists:' . implode(',', $listIds),
             'followup_day3_enabled' => $request->boolean('followup_day3_enabled'),
             'followup_day7_enabled' => $request->boolean('followup_day7_enabled'),
+            'ai_system_prompt' => filled($validated['ai_system_prompt'] ?? null) ? trim($validated['ai_system_prompt']) : null,
             'attachments' => !empty($existingAttachments) ? $existingAttachments : null,
         ]);
 

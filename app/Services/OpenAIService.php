@@ -121,7 +121,17 @@ EOT;
             return $this->generatePersonalizedFallbackDraft($contact, $campaign);
         }
 
-        $systemPrompt = <<<EOT
+        $customSystemPrompt = trim((string) ($campaign->ai_system_prompt ?? ''));
+        $hasCustomPrompt = $customSystemPrompt !== '';
+
+        if ($hasCustomPrompt) {
+            $systemPrompt = str_replace(
+                ['{{campaign_subject}}', '{{campaign_description}}'],
+                [(string) ($campaign->subject ?? ''), (string) ($campaign->description ?? '')],
+                $customSystemPrompt
+            );
+        } else {
+            $systemPrompt = <<<EOT
 You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
 
 Your task is to write a concise, deeply relevant, high-converting cold email to a UK business leader introducing TheNexteck's services:
@@ -195,6 +205,7 @@ DYNAMIC INDUSTRY PLAYBOOKS (Step 1: Read {{company_description}} FIRST, then {{i
    - Bullet 1: "End-to-End System Audits (identifying technical and operational gaps before they disrupt daily business)"
    - Closing Sector Label: "UK businesses in your sector".
 EOT;
+        }
 
         $nameParts = preg_split('/\s+/', trim($contact->name ?? ''));
         $firstName = !empty($nameParts[0]) ? $nameParts[0] : 'there';
@@ -217,7 +228,26 @@ EOT;
             $companyDesc .= ' (Website: ' . $contact->website . ')';
         }
 
-        $userPrompt = <<<EOT
+        if ($hasCustomPrompt) {
+            $campaignTopic = $campaign->subject ?: 'B2B Outreach';
+            $campaignBrief = $campaign->description ?: '';
+            $userPrompt = <<<EOT
+Write a personalized cold email using these campaign and prospect details:
+- Campaign Topic: {$campaignTopic}
+- Campaign Service / Offer Brief: {$campaignBrief}
+- First Name: {$firstName}
+- Job Title: {$jobTitle}
+- Company Name: {$cleanCompanyName}
+- Industry: {$industry}
+- Company Description / Website Notes: {$companyDesc}
+
+Instructions:
+1. Follow every rule, tone guideline, word-count limit, and signature in your System Prompt.
+2. Personalize the email naturally around {$cleanCompanyName}'s work, {$industry} context, and website/research notes.
+3. Output ONLY valid JSON with two keys: "subject" and "body".
+EOT;
+        } else {
+            $userPrompt = <<<EOT
 Write a personalized cold email using these prospect details:
 - First Name: {$firstName}
 - Job Title: {$jobTitle}
@@ -230,6 +260,7 @@ Instructions:
 2. Write the email following that playbook's exact Opening Focus, Value Bridge, Bullet 1, and lowercase Closing Sector Label—never mixing phrases from two different playbooks.
 3. End with the two-sentence closing (permission to send a 1-page overview + https://appointment.nexteck.uk/ link) and Mohammed Nasar's exact signature.
 EOT;
+        }
 
         try {
             $response = Http::withHeaders([
@@ -253,7 +284,7 @@ EOT;
 
                 $this->recordUsage($usage);
 
-                $subject = $contentJson['subject'] ?? ('Prioritizing Cyber Security Resilience for ' . $companyName);
+                $subject = $contentJson['subject'] ?? (($this->isWebDevelopmentCampaign($campaign) ? 'Modernising Digital Presence for ' : 'Prioritizing Cyber Security Resilience for ') . $cleanCompanyName);
                 $rawBody = $contentJson['body'] ?? $contentJson['body_html'] ?? $contentJson['body_text'] ?? '';
 
                 // Format HTML preserving line breaks and clean paragraph layout
@@ -261,7 +292,9 @@ EOT;
                     . nl2br(e($rawBody))
                     . '</div>';
                 $bodyText = $rawBody;
-                $rationale = "Locally tailored around {$companyName}'s {$industry} operations focusing on NCSC Cyber Essentials and system resilience.";
+                $rationale = $hasCustomPrompt
+                    ? "Tailored around {$cleanCompanyName}'s {$industry} profile using the campaign's custom AI prompt."
+                    : "Locally tailored around {$cleanCompanyName}'s {$industry} operations focusing on NCSC Cyber Essentials and system resilience.";
 
                 return [
                     'subject' => $subject,
@@ -303,6 +336,40 @@ EOT;
 
         $desc = strtolower(($contact->business_description ?? '') . ' ' . json_encode($contact->custom_fields ?? []));
         $ind = strtolower($contact->business_type ?? '');
+
+        if ($this->isWebDevelopmentCampaign($campaign)) {
+            $sectorLabel = !empty($contact->business_type) ? 'UK ' . strtolower($contact->business_type) . ' teams' : 'UK organisations';
+            $subject = "Modernising Web & Digital Platforms for {$company}";
+            $rawBody = "Hi {$firstName},\n\n"
+                . "Having reviewed {$company}'s work across {$ind}, keeping public-facing websites, research portals, and stakeholder pages fast, accessible, and easy to update makes a tangible difference.\n\n"
+                . "At TheNexteck, we partner with {$sectorLabel} to design and build bespoke web platforms through:\n"
+                . "• Custom Web Applications & Portals (clean UX, WCAG accessibility, and fast mobile performance)\n"
+                . "• Reliable Integrations & Ongoing Support (without adding workload to your internal team)\n\n"
+                . "Mind if I send over a quick 1-page overview of recent web builds for {$sectorLabel}?\n\n"
+                . "Alternatively, you can pick a 10-minute slot directly via https://appointment.nexteck.uk/.\n\n"
+                . "Best regards,\n\n"
+                . "Mohammed Nasar\n"
+                . "TheNexteck | www.thenexteck.com\n"
+                . "07879 175585";
+
+            $bodyHtml = '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1e293b;">'
+                . nl2br(e($rawBody))
+                . '</div>';
+
+            return [
+                'subject' => $subject,
+                'body_html' => $bodyHtml,
+                'body_text' => $rawBody,
+                'ai_rationale' => "Tailored around {$company}'s {$ind} digital presence and custom web development needs.",
+                'metadata' => [
+                    'model' => 'fallback-personalized-local',
+                    'prompt_tokens' => 0,
+                    'completion_tokens' => 0,
+                    'total_tokens' => 0,
+                    'estimated_cost_usd' => 0.00,
+                ],
+            ];
+        }
 
         // Priority Sector Detection via Dynamic Industry Playbooks
         if (str_contains($desc, 'oil') || str_contains($desc, 'gas') || str_contains($desc, 'process equipment') || str_contains($desc, 'engineering') || str_contains($ind, 'engineering') || str_contains($ind, 'manufacturing')) {
@@ -403,9 +470,82 @@ EOT;
         if (!empty($contact->website)) {
             $companyDesc .= ' (Website: ' . $contact->website . ')';
         }
-        $prevSubj = $previousSubject ?: ($campaign->subject ?: "Cyber Security Resilience for {$cleanCompanyName}");
+        $prevSubj = $previousSubject ?: ($campaign->subject ?: (($this->isWebDevelopmentCampaign($campaign) ? 'Modernising Web Platforms for ' : 'Cyber Security Resilience for ') . $cleanCompanyName));
+        $isWebDev = $this->isWebDevelopmentCampaign($campaign);
 
-        if ($step === 7) {
+        if ($step === 7 && $isWebDev) {
+            $systemPrompt = <<<EOT
+You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK digital engineering and web development consultancy led by Mohammed Nasar.
+
+Your task is to write a brief, respectful Day 7 final follow-up ("breakup" / close-the-loop) email regarding Custom Web Development, Research/Departmental Portals, and Website Modernisation.
+
+STRICT OUTPUT & STYLE RULES:
+- Output ONLY valid JSON with two keys: "subject" and "body".
+- Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
+- Length: Keep the email body strictly between 40 and 65 words. Concise, polite, and zero-pressure.
+- Tone: Respectful, understated, peer-to-peer British English.
+- Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc", "Corp") when writing {{company_name}}.
+- Lowercase Sector Labels: Always write sector names in natural lowercase mid-sentence.
+- BANNED PHRASES: "Final reminder", "Last chance", "Just bumping this", "In today's digital landscape", "delve".
+- Deliverability Rule: NEVER attach files or say "Please find attached".
+- Closing & Booking Link: Keep it light—step back for now, invite them to reach out whenever a web refresh, portal, or custom build is on the roadmap for {{company_name}}, and include https://appointment.nexteck.uk/.
+- Address the recipient by first name only.
+- Sign off strictly as:
+Best regards,
+
+Mohammed Nasar
+TheNexteck | www.thenexteck.com
+07879 175585
+EOT;
+
+            $userPrompt = <<<EOT
+Write a Day 7 closing follow-up email using these prospect details:
+- First Name: {$firstName}
+- Job Title: {$jobTitle}
+- Company Name: {$cleanCompanyName}
+- Industry: {$industry}
+- Company Description / Website Notes: {$companyDesc}
+- Previous Subject Line (if available): {$prevSubj}
+
+Output ONLY valid JSON with "subject" and "body".
+EOT;
+        } elseif ($isWebDev) {
+            $systemPrompt = <<<EOT
+You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK digital engineering and web development consultancy led by Mohammed Nasar.
+
+Your task is to write a short, natural Day 3 follow-up email after an initial cold email about Custom Web Development, Accessible Research/Enterprise Portals, and Website Modernisation.
+
+STRICT OUTPUT & STYLE RULES:
+- Output ONLY valid JSON with two keys: "subject" and "body".
+- Do NOT include any commentary, prompt instructions, placeholders, or internal tracking IDs.
+- Length: Keep the email body strictly between 45 and 75 words.
+- Tone: Warm, calm, peer-to-peer British English. Never pushy or salesy.
+- Company Name Formatting: ALWAYS strip legal suffixes ("Ltd", "Limited", "LLP", "PLC", "Inc", "Corp").
+- Lowercase Sector Labels: Always write sector names in natural lowercase mid-sentence.
+- BANNED PHRASES: "Just circling back", "Touching base", "Per my last email", "In today's digital landscape", "delve".
+- Deliverability Rule: NEVER attach files or say "Please find attached".
+- Closing & Booking Link: Ask a brief, low-friction permission question to send a quick 1-page web capabilities overview for their sector, and include https://appointment.nexteck.uk/ as a 10-minute booking option.
+- Address the recipient by first name only.
+- Sign off strictly as:
+Best regards,
+
+Mohammed Nasar
+TheNexteck | www.thenexteck.com
+07879 175585
+EOT;
+
+            $userPrompt = <<<EOT
+Write a Day 3 follow-up cold email using these prospect details:
+- First Name: {$firstName}
+- Job Title: {$jobTitle}
+- Company Name: {$cleanCompanyName}
+- Industry: {$industry}
+- Company Description / Website Notes: {$companyDesc}
+- Previous Subject Line (if available): {$prevSubj}
+
+Output ONLY valid JSON with "subject" and "body".
+EOT;
+        } elseif ($step === 7) {
             $systemPrompt = <<<EOT
 You are a senior B2B executive outreach copywriter for TheNexteck (www.thenexteck.com | 07879 175585), a UK cybersecurity consultancy led by Mohammed Nasar.
 
@@ -588,9 +728,29 @@ EOT;
             $driver = 'enterprise security and tender requirements';
         }
 
-        $prevSubj = $previousSubject ?: ($campaign->subject ?: "Cyber Security Resilience for {$company}");
+        $prevSubj = $previousSubject ?: ($campaign->subject ?: (($this->isWebDevelopmentCampaign($campaign) ? 'Modernising Web Platforms for ' : 'Cyber Security Resilience for ') . $company));
 
-        if ($step === 7) {
+        if ($this->isWebDevelopmentCampaign($campaign)) {
+            if ($step === 7) {
+                $subject = "Stepping back for now — {$company}";
+                $rawBody = "Hi {$firstName},\n\n"
+                    . "I will not keep crowding your inbox, though whenever a website refresh, custom portal, or digital platform upgrade becomes a priority for {$company}, TheNexteck supports {$sectorLabel} end-to-end.\n\n"
+                    . "If a 10-minute chat makes sense down the line, you can always book via https://appointment.nexteck.uk/.\n\n"
+                    . "Best regards,\n\n"
+                    . "Mohammed Nasar\n"
+                    . "TheNexteck | www.thenexteck.com\n"
+                    . "07879 175585";
+            } else {
+                $subject = "Re: {$prevSubj}";
+                $rawBody = "Hi {$firstName},\n\n"
+                    . "Quick follow-up on modernising {$company}'s web presence and digital portals without adding workload to your team.\n\n"
+                    . "Would you like me to send our quick 1-page web development overview for {$sectorLabel}, or feel free to grab a 10-minute slot at https://appointment.nexteck.uk/ if easier.\n\n"
+                    . "Best regards,\n\n"
+                    . "Mohammed Nasar\n"
+                    . "TheNexteck | www.thenexteck.com\n"
+                    . "07879 175585";
+            }
+        } elseif ($step === 7) {
             $subject = "Stepping back for now — {$company}";
             $rawBody = "Hi {$firstName},\n\n"
                 . "I will not keep crowding your inbox, though whenever End-to-End System Audits or 1–2 week NCSC Cyber Essentials certification become a priority for {$company}, TheNexteck supports {$sectorLabel} end-to-end.\n\n"
@@ -659,6 +819,24 @@ EOT;
                 'estimated_cost_usd' => 0.00,
             ],
         ];
+    }
+
+    protected function isWebDevelopmentCampaign(MarketingCampaign $campaign): bool
+    {
+        $haystack = strtolower(
+            ($campaign->ai_system_prompt ?? '') . ' ' .
+            ($campaign->subject ?? '') . ' ' .
+            ($campaign->description ?? '') . ' ' .
+            ($campaign->name ?? '')
+        );
+
+        foreach (['web development', 'web platform', 'web application', 'website modernisation', 'website redesign', 'digital platform'] as $needle) {
+            if (str_contains($haystack, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function calculateCost(array $usage): float

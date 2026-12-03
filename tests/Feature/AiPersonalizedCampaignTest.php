@@ -492,4 +492,81 @@ class AiPersonalizedCampaignTest extends TestCase
         $this->assertNotNull($day7Email);
         $this->assertStringContainsString('https://appointment.nexteck.uk/', $day7Email->body_text);
     }
+
+    public function test_webdev_uk_leads_seeder_and_import_route_import_contacts(): void
+    {
+        $response = $this->actingAs($this->user)->get('/admin/marketing/system/import-webdev');
+        $response->assertOk();
+
+        $list = MarketingContactList::where('name', \Database\Seeders\WebDevUkLeadsSeeder::LIST_NAME)->first();
+        $this->assertNotNull($list);
+        $this->assertGreaterThan(50, $list->contacts()->count());
+
+        $contact = MarketingContact::where('email', 'fabio.cuzzolin@brookes.ac.uk')->first();
+        $this->assertNotNull($contact);
+        $this->assertEquals('Fabio Cuzzolin', $contact->name);
+        $this->assertEquals('Research Services', $contact->business_type);
+        $this->assertEquals('webdev_uk_import', $contact->consent_source);
+    }
+
+    public function test_custom_ai_system_prompt_generates_web_development_initial_and_followup_emails(): void
+    {
+        $list = MarketingContactList::create(['name' => 'Web Dev UK Test List']);
+        $contact = MarketingContact::create([
+            'name' => 'Fabio Cuzzolin',
+            'job_title' => 'Research Lead',
+            'email' => 'fabio.test@brookes.ac.uk',
+            'company' => 'Visual Artificial Intelligence Laboratory',
+            'business_type' => 'Research Services',
+            'business_description' => 'AI and computer vision research lab at Oxford Brookes.',
+            'consent_status' => 'granted',
+            'subscription_status' => 'subscribed',
+            'verification_status' => 'valid',
+        ]);
+        $list->contacts()->attach($contact->id);
+
+        $customPrompt = 'You are a UK Web Development outreach copywriter for TheNexteck.';
+
+        $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.store'), [
+            'name' => 'UK Web Development Outreach',
+            'contact_list_ids' => [$list->id],
+            'subject' => 'Modernising Web & Digital Platforms',
+            'description' => 'Custom Web Applications and Research Portals.',
+            'ai_system_prompt' => $customPrompt,
+            'followup_day3_enabled' => '1',
+            'followup_day7_enabled' => '1',
+        ])->assertRedirect();
+
+        $campaign = MarketingCampaign::where('name', 'UK Web Development Outreach')->firstOrFail();
+        $this->assertEquals($customPrompt, $campaign->ai_system_prompt);
+
+        $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.generate', $campaign))
+            ->assertSessionHas('success');
+
+        $initialEmail = MarketingEmail::where('campaign_id', $campaign->id)
+            ->where('contact_id', $contact->id)
+            ->first();
+
+        $this->assertNotNull($initialEmail);
+        $this->assertStringContainsString('Custom Web Applications', $initialEmail->body_text);
+        $this->assertStringNotContainsString('NCSC Cyber Essentials', $initialEmail->body_text);
+
+        $initialEmail->update([
+            'status' => 'sent',
+            'sent_at' => now()->subDays(4),
+        ]);
+
+        $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.followup-generate', $campaign), [
+            'step' => 3,
+        ])->assertSessionHas('success');
+
+        $day3Email = MarketingEmail::where('campaign_id', $campaign->id)
+            ->where('contact_id', $contact->id)
+            ->where('sequence_step', 3)
+            ->first();
+
+        $this->assertNotNull($day3Email);
+        $this->assertStringContainsString('web development overview', $day3Email->body_text);
+        $this->assertStringNotContainsString('NCSC Cyber Essentials', $day3Email->body_text);
+    }
 }
