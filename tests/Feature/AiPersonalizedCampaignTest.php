@@ -572,4 +572,33 @@ class AiPersonalizedCampaignTest extends TestCase
         $this->assertStringContainsString('web development overview', $day3Email->body_text);
         $this->assertStringNotContainsString('NCSC Cyber Essentials', $day3Email->body_text);
     }
+
+    public function test_ai_campaign_test_send_restores_soft_deleted_contact_without_unique_violation(): void
+    {
+        $trashed = MarketingContact::create([
+            'name' => 'Deleted Test User',
+            'email' => 'softdeleted@example.com',
+            'consent_status' => 'granted',
+            'subscription_status' => 'subscribed',
+            'verification_status' => 'valid',
+        ]);
+        $trashed->delete();
+
+        $campaign = MarketingCampaign::create([
+            'name' => 'Test Send Soft Deleted Check',
+            'campaign_type' => 'ai_personalized',
+            'subject' => 'Test Subject',
+            'description' => 'Test Description',
+            'contact_list_ids' => [],
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.test-send', $campaign), [
+            'test_email' => 'SoftDeleted@Example.com',
+        ])->assertRedirect();
+
+        $restored = MarketingContact::where('email', 'softdeleted@example.com')->first();
+        $this->assertNotNull($restored);
+        $this->assertNull($restored->deleted_at);
+    }
 }

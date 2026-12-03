@@ -231,9 +231,16 @@ class MarketingCampaignController extends Controller
             'test_email' => 'required|email',
         ]);
 
-        $testContact = MarketingContact::firstOrCreate(
-            ['email' => $request->input('test_email')],
-            [
+        $testEmail = strtolower(trim($request->input('test_email')));
+
+        $testContact = MarketingContact::withTrashed()->where('email', $testEmail)->first();
+        if ($testContact) {
+            if ($testContact->trashed()) {
+                $testContact->restore();
+            }
+        } else {
+            $testContact = MarketingContact::create([
+                'email' => $testEmail,
                 'name' => 'Test Lead',
                 'company' => 'Acme Corporation',
                 'website' => 'https://example.com',
@@ -242,8 +249,8 @@ class MarketingCampaignController extends Controller
                 'subscription_status' => 'subscribed',
                 'verification_status' => 'valid',
                 'unsubscribe_token' => 'test-preview-' . uniqid(),
-            ]
-        );
+            ]);
+        }
 
         if ($testContact->consent_status !== 'granted') {
             $testContact->update(['consent_status' => 'granted', 'subscription_status' => 'subscribed']);

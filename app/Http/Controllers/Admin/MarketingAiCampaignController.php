@@ -703,26 +703,41 @@ class MarketingAiCampaignController extends Controller
             'contact_id' => 'nullable|exists:marketing_contacts,id',
         ]);
 
+        $testEmail = strtolower(trim($request->input('test_email')));
+
         $testContact = null;
         if ($request->filled('contact_id')) {
-            $testContact = MarketingContact::find($request->input('contact_id'));
+            $testContact = MarketingContact::withTrashed()->find($request->input('contact_id'));
         }
 
         if (!$testContact) {
-            $testContact = MarketingContact::firstOrCreate(
-                ['email' => $request->input('test_email')],
-                [
-                    'name' => 'Sample Partner',
-                    'company' => 'Smart Maritime Network',
-                    'website' => 'https://smartmaritimenetwork.com',
-                    'business_type' => 'Maritime Transport',
-                    'business_description' => 'Leading platform for shipping, maritime logistics, vessel digitalization, and port operations.',
+            $testContact = MarketingContact::withTrashed()->where('email', $testEmail)->first();
+        }
+
+        if ($testContact) {
+            if ($testContact->trashed()) {
+                $testContact->restore();
+            }
+            if ($testContact->consent_status !== 'granted' || $testContact->subscription_status !== 'subscribed') {
+                $testContact->update([
                     'consent_status' => 'granted',
                     'subscription_status' => 'subscribed',
                     'verification_status' => 'valid',
-                    'unsubscribe_token' => 'test-preview-' . uniqid(),
-                ]
-            );
+                ]);
+            }
+        } else {
+            $testContact = MarketingContact::create([
+                'email' => $testEmail,
+                'name' => 'Sample Partner',
+                'company' => 'Smart Maritime Network',
+                'website' => 'https://smartmaritimenetwork.com',
+                'business_type' => 'Maritime Transport',
+                'business_description' => 'Leading platform for shipping, maritime logistics, vessel digitalization, and port operations.',
+                'consent_status' => 'granted',
+                'subscription_status' => 'subscribed',
+                'verification_status' => 'valid',
+                'unsubscribe_token' => 'test-preview-' . uniqid(),
+            ]);
         }
 
         $draft = $aiService->generatePersonalizedContactEmail($testContact, $campaign);
