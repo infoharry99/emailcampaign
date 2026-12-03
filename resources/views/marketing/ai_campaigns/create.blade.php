@@ -201,7 +201,7 @@ function applyWebDevPromptPreset() {
     const descField = document.getElementById('description');
     if (promptField) promptField.value = WEB_DEV_SYSTEM_PROMPT;
     if (subjectField && !subjectField.value.trim()) {
-        subjectField.value = 'Modernising Web & Digital Platforms for {{company}}';
+        subjectField.value = 'Modernising Web & Digital Platforms for @{{company}}';
     }
     if (descField && !descField.value.trim()) {
         descField.value = 'Custom Web Applications, Research & Departmental Portals, WCAG Accessibility, Website Modernisation, and API Integrations delivered by TheNexteck (www.thenexteck.com).';

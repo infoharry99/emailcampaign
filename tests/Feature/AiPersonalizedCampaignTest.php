@@ -527,6 +527,8 @@ class AiPersonalizedCampaignTest extends TestCase
 
         $customPrompt = 'You are a UK Web Development outreach copywriter for TheNexteck.';
 
+        $this->actingAs($this->user)->get(route('admin.marketing.ai-campaigns.create'))->assertOk();
+
         $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.store'), [
             'name' => 'UK Web Development Outreach',
             'contact_list_ids' => [$list->id],
@@ -539,6 +541,7 @@ class AiPersonalizedCampaignTest extends TestCase
 
         $campaign = MarketingCampaign::where('name', 'UK Web Development Outreach')->firstOrFail();
         $this->assertEquals($customPrompt, $campaign->ai_system_prompt);
+        $this->actingAs($this->user)->get(route('admin.marketing.ai-campaigns.edit', $campaign))->assertOk();
 
         $this->actingAs($this->user)->post(route('admin.marketing.ai-campaigns.generate', $campaign))
             ->assertSessionHas('success');
